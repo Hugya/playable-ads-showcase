@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin · Playable Ads Showcase</title>
+<title>Admin · Interactive Ads Showcase</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -223,7 +223,7 @@
 <section class="connect" id="connect-screen">
   <form class="connect-card" id="connect-form" novalidate>
     <img src="https://forbrands.assets.gameloft.com/assets/combo/logo.png" alt="COMBO! × Gameloft for Brands">
-    <h1>Playable ads admin</h1>
+    <h1>Interactive ads admin</h1>
     <p class="intro">Add, edit and remove the mini games shown on your showcase page. Changes go live in about a minute.</p>
 
     <div class="field">
@@ -334,6 +334,15 @@
             <div class="post-preview" id="post-preview"></div>
           </div>
         </div>
+      </div>
+      <div class="field">
+        <label for="f-format">Ad format *</label>
+        <select class="input" id="f-format">
+          <option value="playable">Playable ad</option>
+          <option value="interactive-video">Interactive video</option>
+          <option value="interactive-ad">Interactive ad</option>
+          <option value="rewarded-video">Rewarded video</option>
+        </select>
       </div>
       <div class="field">
         <span class="label">Screen format</span>
@@ -623,6 +632,9 @@ function showApp() {
 
 /* ---------------- List ---------------- */
 const industryOf = id => data.industries.find(i => i.id === id);
+// Ad formats (same list as on the showcase page). Games saved before formats existed are playable ads.
+const FORMATS = { "playable": "Playable ad", "interactive-video": "Interactive video", "interactive-ad": "Interactive ad", "rewarded-video": "Rewarded video" };
+const formatOf = g => FORMATS[g.format] ? g.format : "playable";
 
 function renderList() {
   const n = data.games.length;
@@ -640,6 +652,7 @@ function renderList() {
         <div class="sub">${esc(g.subtitle || "—")}</div>
         <div class="pills">
           <span class="pill">${esc((industryOf(g.industry) || {}).label || "No industry")}</span>
+          <span class="pill">${FORMATS[formatOf(g)]}</span>
           <span class="pill grey">${g.orientation === "landscape" ? "Landscape" : "Portrait"}</span>
           <span class="pill grey">${g.hosted ? "Hosted on your site" : "Link"}</span>
         </div>
@@ -734,6 +747,7 @@ function openDrawer(game) {
   $("f-subtitle").value = game ? game.subtitle || "" : "";
   fillIndustries(game ? game.industry : "");
   $("f-ind-label").value = ""; $("f-ind-post").value = ""; updatePostPreview();
+  $("f-format").value = game ? formatOf(game) : "playable";
   setSegment("f-orientation", game ? game.orientation || "portrait" : "portrait");
   const source = game && game.hosted ? "zip" : "link";
   setSegment("f-source", source);
@@ -884,6 +898,7 @@ $("publish-btn").addEventListener("click", async () => {
   const subtitle = $("f-subtitle").value.trim();
   let industry = $("f-industry").value;
   const orientation = segment("f-orientation");
+  const format = $("f-format").value;
   const source = segment("f-source");
   const src = $("f-src").value.trim();
 
@@ -914,7 +929,7 @@ $("publish-btn").addEventListener("click", async () => {
   const stamp = Date.now().toString(36);
   const changes = [];
   const game = editing ? { ...editing } : { id };
-  Object.assign(game, { title, subtitle, industry, orientation });
+  Object.assign(game, { title, subtitle, industry, format, orientation });
 
   // Thumbnail
   if (form.thumbB64) {

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Playable Ads Showcase | COMBO! × Gameloft for Brands</title>
-<meta name="description" content="Pick your industry and play real playable ads made by Gameloft for Brands.">
-<meta property="og:title" content="Playable Ads Showcase | COMBO! × Gameloft for Brands">
-<meta property="og:description" content="Pick your industry and play real playable ads made by Gameloft for Brands.">
+<title>Interactive Ads Showcase | COMBO! × Gameloft for Brands</title>
+<meta name="description" content="Pick your industry and format, and play real interactive ads made by Gameloft for Brands.">
+<meta property="og:title" content="Interactive Ads Showcase | COMBO! × Gameloft for Brands">
+<meta property="og:description" content="Pick your industry and format, and play real interactive ads made by Gameloft for Brands.">
 <meta property="og:image" content="https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_LegoCity_1.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -112,6 +112,15 @@
   .chip:hover { border-color: #fff; }
   .chip[aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #000; font-weight: 800; }
   .chip .count { opacity: .6; font-weight: 600; margin-left: 6px; }
+  .chip:disabled { opacity: .35; cursor: default; }
+  .chip:disabled:hover { border-color: rgba(255,255,255,.28); }
+  .filter-sub {
+    margin: 26px 0 12px;
+    font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .no-results { grid-column: 1 / -1; text-align: center; padding: 48px 16px; color: var(--muted); border: 2px dashed var(--line); border-radius: var(--radius); }
+  .no-results strong { display: block; color: #fff; font-size: 18px; margin-bottom: 6px; }
 
   /* ---------- Grid ---------- */
   .grid {
@@ -175,11 +184,29 @@
   .cta-band .btn-ghost { color: #000; border-color: rgba(0,0,0,.4); }
   .cta-band .btn-ghost:hover { border-color: #000; }
 
-  footer {
-    background: var(--ink); color: var(--muted);
-    font-size: 13px;
+  /* ---------- Footer (same as the COMBO! page) ---------- */
+  .site-footer { background: #000; color: #fff; border-top: 1px solid #1f1f1f; font-size: 16px; line-height: 1.4; }
+  .footer-inner {
+    max-width: 1280px; margin: 0 auto; padding: 40px;
+    display: grid; gap: 24px; align-items: center;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "logos links" "socials socials" "legal legal";
   }
-  footer .inner { max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .footer-logos { grid-area: logos; display: flex; align-items: center; gap: 10px; }
+  .footer-logos img { display: block; height: auto; }
+  .footer-links { grid-area: links; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 20px; justify-content: flex-end; align-items: center; }
+  .footer-links a { font-weight: 500; text-decoration: none; }
+  .footer-links a:hover { color: var(--yellow); }
+  .footer-socials { grid-area: socials; list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; }
+  .footer-socials a { display: block; transition: opacity .15s; }
+  .footer-socials a:hover { opacity: .75; }
+  .footer-socials img { display: block; }
+  .footer-legal { grid-area: legal; color: #666; font-size: 12px; }
+  .footer-legal p { margin: 0; }
+  @media (max-width: 760px) {
+    .footer-inner { padding: 40px 24px; grid-template-columns: 1fr; grid-template-areas: "logos" "links" "socials" "legal"; }
+    .footer-links { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+  }
 
   /* ---------- Overlays (player + contact) ---------- */
   .overlay {
@@ -245,7 +272,7 @@
     .logo img { height: 32px; }
     .header-actions .btn-ghost .label { display: none; }
     .header-actions .btn { padding: 10px 14px; }
-    .hero, .filters-wrap, .grid, .cta-inner, footer .inner { padding-left: 16px; padding-right: 16px; }
+    .hero, .filters-wrap, .grid, .cta-inner { padding-left: 16px; padding-right: 16px; }
     .hero { padding-top: 44px; }
     .contact-panel { inset: 0; border-radius: 0; }
     .player-frame.portrait { height: calc(100vh - 72px); }
@@ -267,21 +294,23 @@
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
         <span class="label">Share</span>
       </button>
-      <button class="btn btn-primary" type="button" data-action="contact">Start your campaign!</button>
+      <a class="btn btn-primary" href="https://www.gameloft.com/for-brands/combo" target="_blank" rel="noopener">Start your campaign!</a>
     </div>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <p class="eyebrow">Playable ads showcase</p>
+    <p class="eyebrow">Interactive ads showcase</p>
     <h1><span class="hl">Play</span> the ad.<br><span class="hl">Feel</span> the engagement.</h1>
     <p class="lead">Real playable ads built by Gameloft for Brands and run across the COMBO! gaming network. Tap any game to play it full screen, just like players do.</p>
   </section>
 
   <section class="filters-wrap" aria-labelledby="industry-heading">
-    <h2 id="industry-heading">Choose your industry and see a playable ad in action</h2>
+    <h2 id="industry-heading">Choose your industry and see an interactive ad in action</h2>
     <div class="chips" id="chips" role="group" aria-label="Filter by industry"></div>
+    <h3 class="filter-sub" id="format-heading">Filter by format</h3>
+    <div class="chips" id="format-chips" role="group" aria-labelledby="format-heading"></div>
   </section>
 
   <section class="grid" id="grid" aria-live="polite"></section>
@@ -290,7 +319,7 @@
     <div class="cta-inner">
       <div>
         <h2>Ready to press start?</h2>
-        <p>Let's create your own playable ad and launch your campaign to millions of engaged players.</p>
+        <p>Let's create your own interactive ad and launch your campaign to millions of engaged players.</p>
       </div>
       <div class="cta-actions">
         <button class="btn btn-dark" type="button" data-action="contact">Create your game</button>
@@ -303,10 +332,25 @@
   </section>
 </main>
 
-<footer>
-  <div class="inner">
-    <span>© Gameloft for Brands · COMBO! gaming media network</span>
-    <a href="https://www.gameloft.com/for-brands" target="_blank" rel="noopener">gameloft.com/for-brands</a>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-logos">
+      <img src="https://forbrands.assets.gameloft.com/assets/combo/logo.png" alt="COMBO! × Gameloft for Brands" width="126" height="36">
+      <img src="https://forbrands.assets.gameloft.com/assets/combo/GFB%20Trofe%201.png" alt="IAS, IAB and COPPA certifications" width="41" height="40">
+    </div>
+    <ul class="footer-links">
+      <li><a href="https://www.gameloft.com/en/legal/b2b-privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></li>
+      <li><a href="https://www.gameloft.com/en/legal/showcase-cookie-policy" target="_blank" rel="noopener noreferrer">Cookies Policy</a></li>
+      <li><a href="https://www.gameloft.com/for-brands/policy" target="_blank" rel="noopener noreferrer">Safety Policy</a></li>
+      <li><a href="https://www.gameloft.com/for-brands/legal" target="_blank" rel="noopener noreferrer">Legal Notices</a></li>
+    </ul>
+    <ul class="footer-socials">
+      <li><a href="https://www.linkedin.com/showcase/gameloftforbrands/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><img src="https://forbrands.assets.gameloft.com/assets/combo/Image%20%C2%B7%20LinkedIn.png" alt="" width="36" height="36"></a></li>
+      <li><a href="https://www.youtube.com/channel/UCioZgXJiJCTlQuJuIT2OdDA" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><img src="https://forbrands.assets.gameloft.com/assets/combo/Image%20%C2%B7%20YouTube.png" alt="" width="36" height="36"></a></li>
+    </ul>
+    <div class="footer-legal">
+      <p>©2022 Gameloft. All rights reserved. Gameloft and the Gameloft logo are trademarks of Gameloft in the U.S. and/or other countries.</p>
+    </div>
   </div>
 </footer>
 
@@ -325,7 +369,7 @@
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
       Share
     </button>
-    <button class="btn btn-primary" type="button" data-action="contact-from-player">Start your campaign!</button>
+    <button class="btn btn-primary" type="button" data-action="campaign-from-player">Start your campaign!</button>
   </div>
 </div>
 
@@ -401,10 +445,20 @@ let GAMES = [
   }
 ];
 
+// Ad formats. Games without a `format` in games.json are playable ads.
+const FORMATS = [
+  { id: "playable",          label: "Playable ad" },
+  { id: "interactive-video", label: "Interactive video" },
+  { id: "interactive-ad",    label: "Interactive ad" },
+  { id: "rewarded-video",    label: "Rewarded video" }
+];
+
 const CONTACT_URL = "https://www.gameloft.com/for-brands/contact";
+const CAMPAIGN_URL = "https://www.gameloft.com/for-brands/combo";
 const FALLBACK_SHARE_URL = "https://www.gameloft.com/for-brands/combo";
 
 const chipsEl = document.getElementById("chips");
+const formatChipsEl = document.getElementById("format-chips");
 const gridEl = document.getElementById("grid");
 const playerEl = document.getElementById("player");
 const stageEl = document.getElementById("player-stage");
@@ -413,9 +467,12 @@ const contactEl = document.getElementById("contact");
 const contactBody = document.getElementById("contact-body");
 let lastFocus = null;
 let currentIndustry = "all";
+let currentFormat = "all";
 let currentGame = null;
 
 const industryLabel = id => (INDUSTRIES.find(i => i.id === id) || {}).label || "";
+const formatOf = g => FORMATS.some(f => f.id === g.format) ? g.format : "playable";
+const formatLabel = id => (FORMATS.find(f => f.id === id) || {}).label || "";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ---------- Render chips ---------- */
@@ -432,8 +489,23 @@ function renderChips() {
     b.dataset.industry = ind.id;
     b.setAttribute("aria-pressed", "false");
     b.innerHTML = `${esc(ind.label)}<span class="count">${n}</span>`;
-    b.addEventListener("click", () => setIndustry(ind.id));
+    b.addEventListener("click", () => setFilters(ind.id, currentFormat));
     chipsEl.appendChild(b);
+  }
+  // All four formats are always listed; the ones with no game yet are greyed out
+  formatChipsEl.innerHTML = "";
+  for (const f of [{ id: "all", label: "All formats" }, ...FORMATS]) {
+    const n = f.id === "all" ? GAMES.length : GAMES.filter(g => formatOf(g) === f.id).length;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.dataset.format = f.id;
+    b.setAttribute("aria-pressed", "false");
+    b.disabled = n === 0;
+    if (n === 0) b.title = "Coming soon";
+    b.innerHTML = `${esc(f.label)}<span class="count">${n}</span>`;
+    b.addEventListener("click", () => setFilters(currentIndustry, f.id));
+    formatChipsEl.appendChild(b);
   }
 }
 
@@ -445,7 +517,8 @@ function renderGrid() {
     card.type = "button";
     card.className = "card";
     card.dataset.industry = g.industry;
-    card.setAttribute("aria-label", `Play ${g.title}, ${industryLabel(g.industry)}`);
+    card.dataset.format = formatOf(g);
+    card.setAttribute("aria-label", `Play ${g.title}, ${industryLabel(g.industry)}, ${formatLabel(formatOf(g))}`);
     card.innerHTML = `
       <div class="thumb">
         <img src="${esc(g.thumb)}" alt="" loading="lazy">
@@ -455,20 +528,48 @@ function renderGrid() {
       <div class="card-body">
         <h3 class="card-title">${esc(g.title)}</h3>
         <p class="card-sub">${esc(g.subtitle)}</p>
-        <div class="card-meta"><span class="pill">Mini game</span><span class="pill">${g.orientation === "portrait" ? "Portrait" : "Landscape"}</span></div>
+        <div class="card-meta"><span class="pill">${esc(formatLabel(formatOf(g)))}</span><span class="pill">${g.orientation === "portrait" ? "Portrait" : "Landscape"}</span></div>
       </div>`;
     card.addEventListener("click", () => openGame(i));
     gridEl.appendChild(card);
   });
+  const empty = document.createElement("div");
+  empty.className = "no-results";
+  empty.id = "no-results";
+  empty.hidden = true;
+  empty.innerHTML = `<strong>No example for this combination yet</strong>Try another industry or format.`;
+  gridEl.appendChild(empty);
 }
 
-/* ---------- Industry filter ---------- */
-function setIndustry(id, updateHash = true) {
-  if (id !== "all" && !INDUSTRIES.some(i => i.id === id)) id = "all";
-  currentIndustry = id;
-  chipsEl.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.industry === id)));
-  gridEl.querySelectorAll(".card").forEach(c => { c.hidden = !(id === "all" || c.dataset.industry === id); });
-  if (updateHash) history.replaceState(null, "", id === "all" ? location.pathname + location.search : "#" + id);
+/* ---------- Industry + format filters ---------- */
+// URL hash: "#toys", "#format=rewarded-video" or "#toys&format=rewarded-video"
+function setFilters(industry, format, updateHash = true) {
+  if (industry !== "all" && !INDUSTRIES.some(i => i.id === industry)) industry = "all";
+  if (format !== "all" && !FORMATS.some(f => f.id === format)) format = "all";
+  currentIndustry = industry;
+  currentFormat = format;
+  chipsEl.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.industry === industry)));
+  formatChipsEl.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.format === format)));
+  let shown = 0;
+  gridEl.querySelectorAll(".card").forEach(c => {
+    c.hidden = !((industry === "all" || c.dataset.industry === industry) && (format === "all" || c.dataset.format === format));
+    if (!c.hidden) shown++;
+  });
+  document.getElementById("no-results").hidden = shown > 0;
+  if (updateHash) {
+    const parts = [];
+    if (industry !== "all") parts.push(industry);
+    if (format !== "all") parts.push("format=" + format);
+    history.replaceState(null, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
+  }
+}
+function filtersFromHash() {
+  let industry = "all", format = "all";
+  for (const p of location.hash.slice(1).split("&")) {
+    if (p.startsWith("format=")) format = p.slice(7);
+    else if (p) industry = p;
+  }
+  setFilters(industry, format, false);
 }
 
 /* ---------- Full-screen player ---------- */
@@ -476,11 +577,11 @@ function openGame(i) {
   const g = GAMES[i];
   currentGame = g;
   lastFocus = document.activeElement;
-  playerTitleEl.innerHTML = `${esc(g.title)}<small>${esc(industryLabel(g.industry))}</small>`;
+  playerTitleEl.innerHTML = `${esc(g.title)}<small>${esc(industryLabel(g.industry))} · ${esc(formatLabel(formatOf(g)))}</small>`;
   const frame = document.createElement("iframe");
   frame.className = "player-frame " + g.orientation;
   frame.src = g.src;
-  frame.title = g.title + " playable ad";
+  frame.title = g.title + " " + formatLabel(formatOf(g)).toLowerCase();
   frame.allow = "autoplay; fullscreen; accelerometer; gyroscope";
   stageEl.innerHTML = "";
   stageEl.appendChild(frame);
@@ -555,8 +656,8 @@ document.addEventListener("click", e => {
   ({
     share,
     contact: openContact,
-    // The form can't show over a full-screen game, so close the game first
-    "contact-from-player": () => { const back = lastFocus; closeGame(); openContact(); lastFocus = back; },
+    // Leave full screen first, then open the COMBO! page in a new tab
+    "campaign-from-player": () => { closeGame(); window.open(CAMPAIGN_URL, "_blank", "noopener"); },
     "close-player": closeGame,
     "close-contact": closeContact
   })[a.dataset.action]?.();
@@ -579,7 +680,7 @@ async function init() {
   } catch (e) { /* opened from disk or offline: keep the built-in list */ }
   renderChips();
   renderGrid();
-  setIndustry(location.hash.slice(1) || "all", false);
+  filtersFromHash();
 }
 init();
 </script>

@@ -1,25 +1,9 @@
 {
   "industries": [
-    {
-      "id": "toys",
-      "label": "Toys & Games",
-      "post": "toy"
-    },
-    {
-      "id": "entertainment",
-      "label": "Entertainment & Film",
-      "post": "entertainment & film"
-    },
-    {
-      "id": "food",
-      "label": "Food & Restaurants",
-      "post": "food & restaurant"
-    },
-    {
-      "id": "beauty",
-      "label": "Beauty & Skincare",
-      "post": "beauty & skincare"
-    }
+    { "id": "toys", "label": "Toys & Games", "post": "toy" },
+    { "id": "entertainment", "label": "Entertainment & Film", "post": "entertainment & film" },
+    { "id": "food", "label": "Food & Restaurants", "post": "food & restaurant" },
+    { "id": "beauty", "label": "Beauty & Skincare", "post": "beauty & skincare" }
   ],
   "games": [
     {
@@ -27,6 +11,7 @@
       "title": "LEGO® City",
       "subtitle": "Think Fast Challenge",
       "industry": "toys",
+      "format": "playable",
       "orientation": "portrait",
       "thumb": "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_LegoCity_1.jpg",
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX1%2BPGUeSCaG3UN9mR4iojJp3K3tYlZhj7z7MJZ7iCDaNoqNiSqg19XkUbkYOAO7p2Piekk%2ByALACWuPCmdBJ9YHDr5cktjdEYpVnLtTFxT50MkvTZkrx5fiNNK3M%2BzxUXj7CeKAQkqYwxA%3D%3D&format=MINI%20GAME"
@@ -36,6 +21,7 @@
       "title": "LEGO® Friends",
       "subtitle": "Find your new bestie",
       "industry": "toys",
+      "format": "playable",
       "orientation": "portrait",
       "thumb": "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_LegoFriends_2.jpg",
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX18u3m4eAbSq%2FnW8DkrzeSH2LuLVb0jkPxXn9XT8VNsKy0lakTniZszPTjR3QiobftuBTN0rNxTIOzFEHKsY7xta%2BoDfmnaJ9ww7ZgEJSj0e5K91tnG2T%2BqFke8w7mOAQRoRJVil%2FIrJdA%3D%3D&format=MINI%20GAME"
@@ -45,6 +31,7 @@
       "title": "Jurassic World: Rebirth",
       "subtitle": "Movie release campaign",
       "industry": "entertainment",
+      "format": "playable",
       "orientation": "landscape",
       "thumb": "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_JurassicWorld_3.jpg",
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX19q%2F%2FhdtNN80r6u0lRu%2BytssJ9QYrruu%2BN1XXaiG0c51t2S4jUUos9hUjDWjfL1qqdwhVQmYMQvH6jVpD1Fuz1ugZ0VH4TkOnPvogrk1Dw1dMj%2BWj0He8MB0YcuPNpTjlFU0uexnUrFPA%3D%3D"
@@ -54,6 +41,7 @@
       "title": "McDonald's",
       "subtitle": "McDelivery Home Menu",
       "industry": "food",
+      "format": "playable",
       "orientation": "portrait",
       "thumb": "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_McDonalds_4.jpg",
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX1%2B%2By8vTx8BvB7%2FKgppcLxAc%2BP9YZxovpeige86GCevKce2V2zC55k37F6Odsw1etEX3Wzn0ZjoBf1GIoVF8DKGcz3Wa7985xrnEfuz2SU2kyE7a8F4UBVhIIhmP2%2BSfzPz6dt%2Bmi5KWTg%3D%3D&format="
@@ -63,19 +51,10 @@
       "title": "Garnier",
       "subtitle": "PureActive Pimple Patch",
       "industry": "beauty",
+      "format": "playable",
       "orientation": "portrait",
       "thumb": "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_Garnier_5.jpg",
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX18sfYPKdzifSVBvpsDctm%2ByDdChf5JNeYh9bJV2mAdmloM6ZwfzYyuqwRf7WCBGK1N9MErE8Vf%2BTdjK3pPB3ones0IysQj1N10zWHHyWFCn9fQ9Eo0Wcw86Bzn2vBVoLNv6p2rIG7aqPA%3D%3D&format=MINI%20GAME"
-    },
-    {
-      "id": "walt-disney-pictures",
-      "title": "Walt Disney Pictures",
-      "subtitle": "Incredibles 2",
-      "industry": "entertainment",
-      "orientation": "landscape",
-      "thumb": "thumbs/walt-disney-pictures-mx7v6zr6.jpg",
-      "hosted": "games/walt-disney-pictures-mx7v56i9/",
-      "src": "games/walt-disney-pictures-mx7v56i9/Incredibles2_Romania/index.html"
     }
   ]
 }
