@@ -347,10 +347,10 @@
 <script>
 /*
  * Games catalogue.
- * `src` points to the creatives hosted by Gameloft. To use the builds you downloaded
- * instead, host them next to this page and set e.g. src: "LEGO_City/000264/index.html".
+ * The live list comes from games.json (managed from admin.html). The lists below are
+ * only a fallback, used when games.json can't be loaded (e.g. page opened from disk).
  */
-const INDUSTRIES = [
+let INDUSTRIES = [
   // `post`: how the industry reads in the LinkedIn post ("for a … brand")
   { id: "toys",          label: "Toys & Games",         post: "toy" },
   { id: "entertainment", label: "Entertainment & Film", post: "entertainment & film" },
@@ -358,7 +358,7 @@ const INDUSTRIES = [
   { id: "beauty",        label: "Beauty & Skincare",    post: "beauty & skincare" }
 ];
 
-const GAMES = [
+let GAMES = [
   {
     title: "LEGO® City",
     subtitle: "Think Fast Challenge",
@@ -416,10 +416,13 @@ let currentIndustry = "all";
 let currentGame = null;
 
 const industryLabel = id => (INDUSTRIES.find(i => i.id === id) || {}).label || "";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ---------- Render chips ---------- */
 function renderChips() {
-  const all = [{ id: "all", label: "All" }, ...INDUSTRIES];
+  // Only industries that have at least one game get a chip
+  const used = INDUSTRIES.filter(i => GAMES.some(g => g.industry === i.id));
+  const all = [{ id: "all", label: "All" }, ...used];
   chipsEl.innerHTML = "";
   for (const ind of all) {
     const n = ind.id === "all" ? GAMES.length : GAMES.filter(g => g.industry === ind.id).length;
@@ -428,7 +431,7 @@ function renderChips() {
     b.className = "chip";
     b.dataset.industry = ind.id;
     b.setAttribute("aria-pressed", "false");
-    b.innerHTML = `${ind.label}<span class="count">${n}</span>`;
+    b.innerHTML = `${esc(ind.label)}<span class="count">${n}</span>`;
     b.addEventListener("click", () => setIndustry(ind.id));
     chipsEl.appendChild(b);
   }
@@ -445,13 +448,13 @@ function renderGrid() {
     card.setAttribute("aria-label", `Play ${g.title}, ${industryLabel(g.industry)}`);
     card.innerHTML = `
       <div class="thumb">
-        <img src="${g.thumb}" alt="" loading="lazy">
-        <span class="tag">${industryLabel(g.industry)}</span>
+        <img src="${esc(g.thumb)}" alt="" loading="lazy">
+        <span class="tag">${esc(industryLabel(g.industry))}</span>
         <div class="play"><span><svg viewBox="0 0 24 24" fill="#000" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>
       </div>
       <div class="card-body">
-        <h3 class="card-title">${g.title}</h3>
-        <p class="card-sub">${g.subtitle}</p>
+        <h3 class="card-title">${esc(g.title)}</h3>
+        <p class="card-sub">${esc(g.subtitle)}</p>
         <div class="card-meta"><span class="pill">Mini game</span><span class="pill">${g.orientation === "portrait" ? "Portrait" : "Landscape"}</span></div>
       </div>`;
     card.addEventListener("click", () => openGame(i));
@@ -473,7 +476,7 @@ function openGame(i) {
   const g = GAMES[i];
   currentGame = g;
   lastFocus = document.activeElement;
-  playerTitleEl.innerHTML = `${g.title}<small>${industryLabel(g.industry)}</small>`;
+  playerTitleEl.innerHTML = `${esc(g.title)}<small>${esc(industryLabel(g.industry))}</small>`;
   const frame = document.createElement("iframe");
   frame.className = "player-frame " + g.orientation;
   frame.src = g.src;
@@ -563,9 +566,22 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { closeGame(); closeContact(); }
 });
 
-renderChips();
-renderGrid();
-setIndustry(location.hash.slice(1) || "all", false);
+async function init() {
+  try {
+    const r = await fetch("games.json", { cache: "no-cache" });
+    if (r.ok) {
+      const data = await r.json();
+      if (Array.isArray(data.games)) {
+        GAMES = data.games;
+        if (Array.isArray(data.industries)) INDUSTRIES = data.industries;
+      }
+    }
+  } catch (e) { /* opened from disk or offline: keep the built-in list */ }
+  renderChips();
+  renderGrid();
+  setIndustry(location.hash.slice(1) || "all", false);
+}
+init();
 </script>
 </body>
 </html>
