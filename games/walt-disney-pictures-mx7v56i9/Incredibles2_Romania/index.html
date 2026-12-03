@@ -1,0 +1,125 @@
+﻿<html>
+	<head>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+		<meta name="apple-mobile-web-app-capable" content="yes"/>
+		<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+		<meta name="format-detection" content="telephone=no"/>
+		<meta name="viewport" content="user-scalable=0, width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+		<meta name="google" value="notranslate">
+		<meta name="apple-mobile-web-app-title" content="OMS Device"/>
+		<meta name="referrer" content="origin" />
+		<style>
+			html,body,canvas
+			{
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				border: 0;
+				overflow: hidden;
+				transform: translateZ(0);
+				-webkit-transform: translateZ(0);
+				-moz-transform: translateZ(0);
+				background-color: rgba(0,0,0,0.0);
+				margin: 0;
+				padding: 0;
+			}
+		</style>
+		<script type="text/javascript">
+			var REVIEW = true;
+			window.fromCache = '1'; // local mode: assets are read from this folder
+			if (!window.mraid) { window.mraid = { isViewable: function(){return true;}, getState: function(){return 'default';}, addEventListener: function(){}, removeEventListener: function(){}, open: function(u){ window.open(u, '_blank'); }, close: function(){} }; }
+			var reward_delivered = 1;
+			var override_ip_geolocation = "WW";
+			var isDisableIFrameLoader = true;
+			var iView = null;
+			window.userParams = {};window.userParams['message'] = "U2FsdGVkX19bzwH7u8yzmTVoGsAVgT8mL9foJBoe0j8XfkuG4HEvRcBoRLLu/fM/reP1ZJgsknv1Hnq/pLStldNqZH/4nkHfClJjAetdGh2zpEKBoA48EjDacML5Do+j";window.userParams['title'] = "Disney Pixar | THE INCREDIBLES 2 | ROMANIA";window.userParams['format'] = "INT. VIDEO WITH QTE/";
+
+			window.isOutfit7 = userParams.isOutfit7 == "true" || false;
+			window.isDisableIFrameLoader = !window.isOutfit7;
+
+			try
+			{
+				iView = window.parent.mraidView;
+			}
+			catch(e)
+			{
+			}
+
+
+			function onReady()
+			{
+				if (window.isDisableIFrameLoader)
+				{
+					if (window.main)
+					{
+						main();
+					}
+				}
+			}
+
+			function addScript(url, callback)
+			{
+				var ele = document.createElement("script");
+				ele.onerror = function ()
+				{
+					exit();
+				};
+
+				ele.type = "text/javascript";
+				ele.src = url;
+				document.head.appendChild(ele);
+
+				if (callback)
+				{
+					ele.onload = function()
+					{
+						callback();
+					}
+				}
+			}
+
+			function loadScript(url, callback)
+			{
+				if (url.indexOf("g4b.gameloft.com") != -1)
+				{			
+					url = url.substring(0, url.length - 4);
+					url += `?t=${new Date().getTime()}`;
+					addScript(url, callback);
+				}				
+				else if (window.fromCache == '1')
+				{
+					addScript(url.split('/')[5], callback);
+				}
+				else
+				{
+					if (override_ip_geolocation != 'WW')
+					{
+						url += '?override_ip_geolocation=' + override_ip_geolocation;
+					}
+					var xhr = new XMLHttpRequest();
+					xhr.open('get', url, true);
+
+					xhr.onreadystatechange = function()
+					{
+						if (xhr.readyState == 4)
+						{
+							if(xhr.status == 200)
+							{
+								addScript(xhr.response, callback);
+							}
+						}
+					}
+					xhr.send(null);
+				}
+			}
+
+			loadScript('https://iris.gold0033.gameloft.com/ucdn/3402/a4a1bf44e0131c85a75d4eccbf030cd3.js' + '/url', onReady);
+		</script>
+	</head>
+	<body></body>
+</html>
+
+

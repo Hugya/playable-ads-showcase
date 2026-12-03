@@ -1,9 +1,25 @@
 {
   "industries": [
-    { "id": "toys", "label": "Toys & Games", "post": "toy" },
-    { "id": "entertainment", "label": "Entertainment & Film", "post": "entertainment & film" },
-    { "id": "food", "label": "Food & Restaurants", "post": "food & restaurant" },
-    { "id": "beauty", "label": "Beauty & Skincare", "post": "beauty & skincare" }
+    {
+      "id": "toys",
+      "label": "Toys & Games",
+      "post": "toy"
+    },
+    {
+      "id": "entertainment",
+      "label": "Entertainment & Film",
+      "post": "entertainment & film"
+    },
+    {
+      "id": "food",
+      "label": "Food & Restaurants",
+      "post": "food & restaurant"
+    },
+    {
+      "id": "beauty",
+      "label": "Beauty & Skincare",
+      "post": "beauty & skincare"
+    }
   ],
   "games": [
     {
@@ -50,6 +66,16 @@
       "orientation": "portrait",
       "thumb": "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_Garnier_5.jpg",
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX18sfYPKdzifSVBvpsDctm%2ByDdChf5JNeYh9bJV2mAdmloM6ZwfzYyuqwRf7WCBGK1N9MErE8Vf%2BTdjK3pPB3ones0IysQj1N10zWHHyWFCn9fQ9Eo0Wcw86Bzn2vBVoLNv6p2rIG7aqPA%3D%3D&format=MINI%20GAME"
+    },
+    {
+      "id": "walt-disney-pictures",
+      "title": "Walt Disney Pictures",
+      "subtitle": "Incredibles 2",
+      "industry": "entertainment",
+      "orientation": "landscape",
+      "thumb": "thumbs/walt-disney-pictures-mx7v56i9.jpg",
+      "hosted": "games/walt-disney-pictures-mx7v56i9/",
+      "src": "games/walt-disney-pictures-mx7v56i9/Incredibles2_Romania/index.html"
     }
   ]
 }
