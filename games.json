@@ -1,25 +1,12 @@
 {
   "industries": [
-    {
-      "id": "toys",
-      "label": "Toys & Games",
-      "post": "toy"
-    },
-    {
-      "id": "entertainment",
-      "label": "Entertainment & Film",
-      "post": "entertainment & film"
-    },
-    {
-      "id": "food",
-      "label": "Food & Restaurants",
-      "post": "food & restaurant"
-    },
-    {
-      "id": "beauty",
-      "label": "Beauty & Skincare",
-      "post": "beauty & skincare"
-    }
+    { "id": "toys", "label": "Toys & Games", "post": "toy" },
+    { "id": "entertainment", "label": "Entertainment & Film", "post": "entertainment & film" },
+    { "id": "food", "label": "Food & Restaurants", "post": "food & restaurant" },
+    { "id": "beauty", "label": "Beauty & Skincare", "post": "beauty & skincare" },
+    { "id": "automotive", "label": "Automotive", "post": "automotive" },
+    { "id": "public-sector", "label": "Public Sector", "post": "public sector" },
+    { "id": "retail", "label": "Retail & E-commerce", "post": "retail" }
   ],
   "games": [
     {
@@ -73,15 +60,94 @@
       "src": "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX18sfYPKdzifSVBvpsDctm%2ByDdChf5JNeYh9bJV2mAdmloM6ZwfzYyuqwRf7WCBGK1N9MErE8Vf%2BTdjK3pPB3ones0IysQj1N10zWHHyWFCn9fQ9Eo0Wcw86Bzn2vBVoLNv6p2rIG7aqPA%3D%3D&format=MINI%20GAME"
     },
     {
-      "id": "walt-disney",
-      "title": "Walt Disney",
-      "subtitle": "Incredibles 2",
+      "id": "anaconda",
+      "title": "Anaconda",
+      "subtitle": "Video QTE · Movie release",
       "industry": "entertainment",
       "format": "interactive-video",
       "orientation": "landscape",
-      "thumb": "thumbs/walt-disney-mx7vyjtc.jpg",
-      "hosted": "games/walt-disney-mx7vyjtc/",
-      "src": "games/walt-disney-mx7vyjtc/Incredibles2_Romania/index.html"
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/QTE.jpg",
+      "src": "https://oms.gameloft.com/iframe/?message=U2FsdGVkX1%2B8SXhtzygZkYDqA%2BIM1ByzQJ2AeJKMo4hB2j9Gpd%2Fh99%2FR8SqYoutej9axiVPURxxrAIEd5fni992uU66ysRAHST1bo%2FYvbp8%3D"
+    },
+    {
+      "id": "lego-ninjago-legacy",
+      "title": "LEGO® Ninjago Legacy",
+      "subtitle": "Video Story · Your choice defines the story",
+      "industry": "toys",
+      "format": "interactive-video",
+      "orientation": "landscape",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/video%20story.jpg",
+      "src": "https://oms.gameloft.com/iframe/?message=U2FsdGVkX19ZhsXXv13n3yuoahES9fYzeeS2xas9mRKqijqz%2Fb3SrWPXDi6CHf6AjQzgQojlxsScdGTmDY%2FJNFWx%2F%2BGh4PY%2B%2B3rIZAbZME8%3D"
+    },
+    {
+      "id": "lincoln-aviator",
+      "title": "Lincoln",
+      "subtitle": "Switch · All-New Aviator",
+      "industry": "automotive",
+      "format": "interactive-ad",
+      "orientation": "landscape",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/switch.jpg",
+      "src": "https://oms.gameloft.com/iframe/?message=U2FsdGVkX19xFMeilXT0u%2FM%2B3b%2FLWqYZ2b0D7i56vAIsAieiNHukTYNT8XNryaQxMUvtK1RQnxvx0HY1uNX6UnmgeGM3UpKOkEb3rlA6dPs%3D"
+    },
+    {
+      "id": "bundeswehr",
+      "title": "Bundeswehr",
+      "subtitle": "Scroll Story · Generation Wehrdienst",
+      "industry": "public-sector",
+      "format": "interactive-ad",
+      "orientation": "portrait",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/scroll%20story.png",
+      "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX1%2FW5uRglcfptY5FCHWJEddkZCpd2mcO3KplOZIcAPOF1W8ay%2Bc04C2z4RKzgtyzVy4SuZhRyZ93xgRcEaszbhP3hVcKLAoHgUPjXcsTaxJe%2F55c%2Fo%2BJMCS%2FVLaKfORWOo443%2F4%2FPCcZqQ%3D%3D&format=MINI"
+    },
+    {
+      "id": "lego-star-wars",
+      "title": "LEGO® Star Wars",
+      "subtitle": "Comic Quest · The Galaxy Plays Back",
+      "industry": "toys",
+      "format": "interactive-ad",
+      "orientation": "portrait",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/comic%20quest.png",
+      "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX1%2BVPztXuV%2B3qcBk%2BVTloeWYBShLfiZggXHHzeey1a%2Bddiqc2IfYG5VasoRCVylzq9EuHGSmJjzADZJR2QnbULTiJAj3QrbRv7aFDwqFYoJpI07smt7tyjO0XOsu5jaVi4BT1sI1iYb%2BYQ%3D%3D"
+    },
+    {
+      "id": "scoop",
+      "title": "Scoop",
+      "subtitle": "Custom Play · Scoop dir was du willst",
+      "industry": "retail",
+      "format": "playable",
+      "orientation": "portrait",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/custom%20play.png",
+      "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX19N8PAMClAMuPPMgzpcRBqC2%2BYsTfXk331HwuT6QfvRTLHl5C4tHgEz2fyX19abDByh%2ByhFJYbnpp8ldUhWXJ2U0uKwjZModJ%2Bh5X038cr2vbYU8eoylTzq%2BSobGeH8BfWPFqSu57EN%2Bg%3D%3D"
+    },
+    {
+      "id": "loreal-panorama",
+      "title": "L’Oréal Paris",
+      "subtitle": "Panorama mascara · In-game rewarded video",
+      "industry": "beauty",
+      "format": "rewarded-video",
+      "orientation": "portrait",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/loreal.png",
+      "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX1%2BiJwMmXoqhfZQ9Y4AMWCCI4qSTZrbNaPGX5Vj724E%2FrcCDqOCxVt5BJo6DwNYzQ9eGLyY8Iy%2FEaCsdBCxFVv6jS%2FyJnnGvwojBd%2BhrAv6XJLAZPSF16vqqqIBhMsvYMFMULf8%2F4MIfUA%3D%3D&format="
+    },
+    {
+      "id": "mcdonalds-mccombo",
+      "title": "McDonald's",
+      "subtitle": "McCombo Chilli Cheese mini game",
+      "industry": "food",
+      "format": "playable",
+      "orientation": "portrait",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/mcdonalds.png",
+      "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX1%2B2Mr7NuHXX90Tb6%2Fokw9guQwZ461%2F9rlVeKD9YnoZ%2FcdRHxQa7dUDz%2F8S8CnRAxlgn1f%2B9FWSyWdBpgAUzIDdBY3EGFkbKBom7QrQOJ5FK4wAzYU6joTX2CclIET9zSNarrGFyKht5wQ%3D%3D"
+    },
+    {
+      "id": "primate",
+      "title": "Primate",
+      "subtitle": "360° movie trailer · Universal Pictures",
+      "industry": "entertainment",
+      "format": "playable",
+      "orientation": "portrait",
+      "thumb": "https://forbrands.assets.gameloft.com/assets/combo/primate.png",
+      "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX18%2BoAaXcCeCV%2FiyIe2rtgGcMx7Gy%2Bu36lDGFr6z%2BcD7HNSJ%2BpUaCzL5%2FctZR6BGt8MQWj4ovmUD41eirn0xxk89uiCII3vZrAy2nPul%2BmuNTIyuavX1Ej58VSHfi9UwHfLqEUrabP%2FvFw%3D%3D"
     }
   ]
 }
