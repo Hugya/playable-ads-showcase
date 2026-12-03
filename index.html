@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playable Ads Showcase | COMBO! × Gameloft for Brands</title>
+<meta name="description" content="Pick your industry and play real playable ads made by Gameloft for Brands.">
+<meta property="og:title" content="Playable Ads Showcase | COMBO! × Gameloft for Brands">
+<meta property="og:description" content="Pick your industry and play real playable ads made by Gameloft for Brands.">
+<meta property="og:image" content="https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_LegoCity_1.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFAC00;
+    --black: #000;
+    --ink: #0a0a0a;
+    --card: #141414;
+    --card-hover: #1c1c1c;
+    --line: rgba(255,255,255,.12);
+    --muted: rgba(255,255,255,.66);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Montserrat", "Montserrat Variable", system-ui, sans-serif;
+    background: var(--black);
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+  /* ---------- Header ---------- */
+  .header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(0,0,0,.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    max-width: 1280px; margin: 0 auto;
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 32px;
+  }
+  .logo { display: flex; align-items: center; text-decoration: none; }
+  .logo img { height: 40px; width: auto; display: block; }
+  .header-actions { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 100px; border: 0;
+    padding: 11px 22px;
+    font-size: 14px; font-weight: 800;
+    text-decoration: none; white-space: nowrap;
+    transition: transform .15s ease, background-color .15s ease, color .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--yellow); color: #000; }
+  .btn-primary:hover { background: #ffbd33; }
+  .btn-ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.35); padding: 9.5px 20px; }
+  .btn-ghost:hover { border-color: #fff; }
+  .btn-dark { background: #000; color: #fff; }
+  .btn-dark:hover { background: #1a1a1a; }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    max-width: 1280px; margin: 0 auto;
+    padding: 72px 32px 24px;
+  }
+  .eyebrow {
+    color: var(--yellow);
+    font-size: 12px; font-weight: 800;
+    letter-spacing: .12em; text-transform: uppercase;
+    margin: 0 0 18px;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(36px, 5.2vw, 64px);
+    font-weight: 900; line-height: 1.04; letter-spacing: -.02em;
+  }
+  .hero h1 .hl { color: var(--yellow); }
+  .hero p.lead {
+    max-width: 640px;
+    margin: 22px 0 0;
+    font-size: 18px; line-height: 1.55; color: var(--muted);
+  }
+
+  /* ---------- Industry filter ---------- */
+  .filters-wrap {
+    max-width: 1280px; margin: 0 auto;
+    padding: 36px 32px 8px;
+  }
+  .filters-wrap h2 {
+    margin: 0 0 18px;
+    font-size: 26px; font-weight: 800; letter-spacing: -.01em;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    background: transparent; color: #fff;
+    border: 1.5px solid rgba(255,255,255,.28);
+    border-radius: 100px;
+    padding: 9px 18px;
+    font-size: 14px; font-weight: 600;
+    transition: border-color .15s, background-color .15s, color .15s;
+  }
+  .chip:hover { border-color: #fff; }
+  .chip[aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #000; font-weight: 800; }
+  .chip .count { opacity: .6; font-weight: 600; margin-left: 6px; }
+
+  /* ---------- Grid ---------- */
+  .grid {
+    max-width: 1280px; margin: 0 auto;
+    padding: 28px 32px 88px;
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+  .card {
+    display: flex; flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    text-align: left; color: #fff; padding: 0;
+    transition: transform .2s ease, background-color .2s ease, border-color .2s ease;
+  }
+  .card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: rgba(255,172,0,.55); }
+  .card[hidden] { display: none; }
+  .thumb { position: relative; aspect-ratio: 16 / 9; background: #222; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+  .card:hover .thumb img { transform: scale(1.04); }
+  .play {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 55%);
+    opacity: 0; transition: opacity .2s ease;
+  }
+  .card:hover .play, .card:focus-visible .play { opacity: 1; }
+  .play span {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--yellow); display: grid; place-items: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .play svg { width: 26px; height: 26px; margin-left: 4px; }
+  .tag {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(0,0,0,.72); color: #fff;
+    border-radius: 100px; padding: 5px 11px;
+    font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .card-body { padding: 16px 18px 20px; }
+  .card-title { margin: 0; font-size: 18px; font-weight: 800; }
+  .card-sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  .card-meta { margin: 12px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-size: 11px; font-weight: 700; color: var(--yellow);
+    border: 1px solid rgba(255,172,0,.45); border-radius: 100px; padding: 3px 9px;
+  }
+
+  /* ---------- CTA band ---------- */
+  .cta-band { background: var(--yellow); color: #000; }
+  .cta-inner {
+    max-width: 1280px; margin: 0 auto;
+    padding: 64px 32px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .cta-inner h2 { margin: 0; font-size: clamp(28px, 3.6vw, 44px); font-weight: 900; letter-spacing: -.02em; }
+  .cta-inner p { margin: 8px 0 0; font-size: 17px; font-weight: 500; max-width: 560px; }
+  .cta-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cta-band .btn-ghost { color: #000; border-color: rgba(0,0,0,.4); }
+  .cta-band .btn-ghost:hover { border-color: #000; }
+
+  footer {
+    background: var(--ink); color: var(--muted);
+    font-size: 13px;
+  }
+  footer .inner { max-width: 1280px; margin: 0 auto; padding: 28px 32px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  /* ---------- Overlays (player + contact) ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: #000;
+    display: none;
+  }
+  .overlay.open { display: block; }
+  .player-stage {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    padding: 64px 16px 84px;
+  }
+  .player-frame {
+    border: 0; background: #000; display: block;
+    border-radius: 12px;
+  }
+  .player-frame.landscape { width: min(100%, calc((100vh - 148px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; max-height: calc(100vh - 148px); }
+  .player-frame.portrait  { height: calc(100vh - 148px); aspect-ratio: 9 / 16; width: auto; max-width: 100%; }
+  .player-actions {
+    position: absolute; right: 20px; bottom: 20px; z-index: 2;
+    display: flex; gap: 10px;
+  }
+  .player-actions .btn { box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  .player-actions .btn-ghost { background: rgba(0,0,0,.6); }
+  .overlay-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,0));
+  }
+  .overlay-title { font-weight: 800; font-size: 15px; }
+  .overlay-title small { font-weight: 500; color: var(--muted); margin-left: 8px; }
+  .overlay-bar .spacer { flex: 1; }
+  .close-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 0; background: var(--yellow); color: #000;
+    display: grid; place-items: center;
+  }
+  .close-btn:hover { background: #ffbd33; }
+  .close-btn svg { width: 20px; height: 20px; }
+
+  .contact-overlay { background: rgba(0,0,0,.8); }
+  .contact-panel {
+    position: absolute; inset: 24px;
+    max-width: 1100px; margin: 0 auto;
+    background: #fff; color: #000;
+    border-radius: 18px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .contact-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px 14px 24px;
+    background: #000; color: #fff;
+  }
+  .contact-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .contact-head h2 span { color: var(--yellow); }
+  .contact-head a { font-size: 13px; color: var(--muted); }
+  .contact-panel iframe { flex: 1; border: 0; width: 100%; }
+
+  @media (max-width: 640px) {
+    .header-inner { padding: 12px 16px; }
+    .logo img { height: 32px; }
+    .header-actions .btn-ghost .label { display: none; }
+    .header-actions .btn { padding: 10px 14px; }
+    .hero, .filters-wrap, .grid, .cta-inner, footer .inner { padding-left: 16px; padding-right: 16px; }
+    .hero { padding-top: 44px; }
+    .contact-panel { inset: 0; border-radius: 0; }
+    .player-frame.portrait { height: calc(100vh - 72px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a class="logo" href="https://www.gameloft.com/for-brands/combo" target="_blank" rel="noopener">
+      <img src="https://forbrands.assets.gameloft.com/assets/combo/logo.png" alt="COMBO! × Gameloft for Brands">
+    </a>
+    <div class="header-actions">
+      <button class="btn btn-ghost" type="button" data-action="share">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+        <span class="label">Share</span>
+      </button>
+      <button class="btn btn-primary" type="button" data-action="contact">Start your campaign!</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Playable ads showcase</p>
+    <h1><span class="hl">Play</span> the ad.<br><span class="hl">Feel</span> the engagement.</h1>
+    <p class="lead">Real playable ads built by Gameloft for Brands and run across the COMBO! gaming network. Tap any game to play it full screen, just like players do.</p>
+  </section>
+
+  <section class="filters-wrap" aria-labelledby="industry-heading">
+    <h2 id="industry-heading">Choose your industry and see a playable ad in action</h2>
+    <div class="chips" id="chips" role="group" aria-label="Filter by industry"></div>
+  </section>
+
+  <section class="grid" id="grid" aria-live="polite"></section>
+
+  <section class="cta-band">
+    <div class="cta-inner">
+      <div>
+        <h2>Ready to press start?</h2>
+        <p>Let's create your own playable ad and launch your campaign to millions of engaged players.</p>
+      </div>
+      <div class="cta-actions">
+        <button class="btn btn-dark" type="button" data-action="contact">Create your game</button>
+        <button class="btn btn-ghost" type="button" data-action="share">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+          Share on LinkedIn
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>© Gameloft for Brands · COMBO! gaming media network</span>
+    <a href="https://www.gameloft.com/for-brands" target="_blank" rel="noopener">gameloft.com/for-brands</a>
+  </div>
+</footer>
+
+<!-- Full-screen game player -->
+<div class="overlay" id="player" role="dialog" aria-modal="true" aria-labelledby="player-title">
+  <div class="overlay-bar">
+    <div class="overlay-title" id="player-title"></div>
+    <div class="spacer"></div>
+    <button class="close-btn" type="button" data-action="close-player" aria-label="Close the game and go back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="player-stage" id="player-stage"></div>
+  <div class="player-actions">
+    <button class="btn btn-ghost" type="button" data-action="share">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+      Share
+    </button>
+    <button class="btn btn-primary" type="button" data-action="contact-from-player">Start your campaign!</button>
+  </div>
+</div>
+
+<!-- Contact form -->
+<div class="overlay contact-overlay" id="contact" role="dialog" aria-modal="true" aria-labelledby="contact-title">
+  <div class="contact-panel">
+    <div class="contact-head">
+      <h2 id="contact-title">Create your game <span>&amp;</span> launch your campaign</h2>
+      <div style="flex:1"></div>
+      <a href="https://www.gameloft.com/for-brands/contact" target="_blank" rel="noopener">Open in a new tab ↗</a>
+      <button class="close-btn" type="button" data-action="close-contact" aria-label="Close the contact form">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="contact-body" style="flex:1;display:flex"></div>
+  </div>
+</div>
+
+<script>
+/*
+ * Games catalogue.
+ * `src` points to the creatives hosted by Gameloft. To use the builds you downloaded
+ * instead, host them next to this page and set e.g. src: "LEGO_City/000264/index.html".
+ */
+const INDUSTRIES = [
+  // `post`: how the industry reads in the LinkedIn post ("for a … brand")
+  { id: "toys",          label: "Toys & Games",         post: "toy" },
+  { id: "entertainment", label: "Entertainment & Film", post: "entertainment & film" }
+];
+
+const GAMES = [
+  {
+    title: "LEGO® City",
+    subtitle: "Think Fast Challenge",
+    industry: "toys",
+    orientation: "portrait",
+    thumb: "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_LegoCity_1.jpg",
+    src: "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX1%2BPGUeSCaG3UN9mR4iojJp3K3tYlZhj7z7MJZ7iCDaNoqNiSqg19XkUbkYOAO7p2Piekk%2ByALACWuPCmdBJ9YHDr5cktjdEYpVnLtTFxT50MkvTZkrx5fiNNK3M%2BzxUXj7CeKAQkqYwxA%3D%3D&format=MINI%20GAME"
+  },
+  {
+    title: "LEGO® Friends",
+    subtitle: "Find your new bestie",
+    industry: "toys",
+    orientation: "portrait",
+    thumb: "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_LegoFriends_2.jpg",
+    src: "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX18u3m4eAbSq%2FnW8DkrzeSH2LuLVb0jkPxXn9XT8VNsKy0lakTniZszPTjR3QiobftuBTN0rNxTIOzFEHKsY7xta%2BoDfmnaJ9ww7ZgEJSj0e5K91tnG2T%2BqFke8w7mOAQRoRJVil%2FIrJdA%3D%3D&format=MINI%20GAME"
+  },
+  {
+    title: "Jurassic World: Rebirth",
+    subtitle: "Movie release campaign",
+    industry: "entertainment",
+    orientation: "landscape",
+    thumb: "https://forbrands.assets.gameloft.com/assets/mini-games/G4B_Minigames_JurassicWorld_3.jpg",
+    src: "https://oms.gold.g4b.gameloft.com/creative/?message=U2FsdGVkX19q%2F%2FhdtNN80r6u0lRu%2BytssJ9QYrruu%2BN1XXaiG0c51t2S4jUUos9hUjDWjfL1qqdwhVQmYMQvH6jVpD1Fuz1ugZ0VH4TkOnPvogrk1Dw1dMj%2BWj0He8MB0YcuPNpTjlFU0uexnUrFPA%3D%3D"
+  }
+];
+
+const CONTACT_URL = "https://www.gameloft.com/for-brands/contact";
+const FALLBACK_SHARE_URL = "https://www.gameloft.com/for-brands/combo";
+
+const chipsEl = document.getElementById("chips");
+const gridEl = document.getElementById("grid");
+const playerEl = document.getElementById("player");
+const stageEl = document.getElementById("player-stage");
+const playerTitleEl = document.getElementById("player-title");
+const contactEl = document.getElementById("contact");
+const contactBody = document.getElementById("contact-body");
+let lastFocus = null;
+let currentIndustry = "all";
+let currentGame = null;
+
+const industryLabel = id => (INDUSTRIES.find(i => i.id === id) || {}).label || "";
+
+/* ---------- Render chips ---------- */
+function renderChips() {
+  const all = [{ id: "all", label: "All" }, ...INDUSTRIES];
+  chipsEl.innerHTML = "";
+  for (const ind of all) {
+    const n = ind.id === "all" ? GAMES.length : GAMES.filter(g => g.industry === ind.id).length;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.dataset.industry = ind.id;
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `${ind.label}<span class="count">${n}</span>`;
+    b.addEventListener("click", () => setIndustry(ind.id));
+    chipsEl.appendChild(b);
+  }
+}
+
+/* ---------- Render cards ---------- */
+function renderGrid() {
+  gridEl.innerHTML = "";
+  GAMES.forEach((g, i) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "card";
+    card.dataset.industry = g.industry;
+    card.setAttribute("aria-label", `Play ${g.title}, ${industryLabel(g.industry)}`);
+    card.innerHTML = `
+      <div class="thumb">
+        <img src="${g.thumb}" alt="" loading="lazy">
+        <span class="tag">${industryLabel(g.industry)}</span>
+        <div class="play"><span><svg viewBox="0 0 24 24" fill="#000" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${g.title}</h3>
+        <p class="card-sub">${g.subtitle}</p>
+        <div class="card-meta"><span class="pill">Mini game</span><span class="pill">${g.orientation === "portrait" ? "Portrait" : "Landscape"}</span></div>
+      </div>`;
+    card.addEventListener("click", () => openGame(i));
+    gridEl.appendChild(card);
+  });
+}
+
+/* ---------- Industry filter ---------- */
+function setIndustry(id, updateHash = true) {
+  if (id !== "all" && !INDUSTRIES.some(i => i.id === id)) id = "all";
+  currentIndustry = id;
+  chipsEl.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.industry === id)));
+  gridEl.querySelectorAll(".card").forEach(c => { c.hidden = !(id === "all" || c.dataset.industry === id); });
+  if (updateHash) history.replaceState(null, "", id === "all" ? location.pathname + location.search : "#" + id);
+}
+
+/* ---------- Full-screen player ---------- */
+function openGame(i) {
+  const g = GAMES[i];
+  currentGame = g;
+  lastFocus = document.activeElement;
+  playerTitleEl.innerHTML = `${g.title}<small>${industryLabel(g.industry)}</small>`;
+  const frame = document.createElement("iframe");
+  frame.className = "player-frame " + g.orientation;
+  frame.src = g.src;
+  frame.title = g.title + " playable ad";
+  frame.allow = "autoplay; fullscreen; accelerometer; gyroscope";
+  stageEl.innerHTML = "";
+  stageEl.appendChild(frame);
+  playerEl.classList.add("open");
+  document.body.style.overflow = "hidden";
+  if (playerEl.requestFullscreen) playerEl.requestFullscreen().catch(() => {});
+  playerEl.querySelector(".close-btn").focus();
+}
+
+function closeGame() {
+  if (!playerEl.classList.contains("open")) return;
+  stageEl.innerHTML = "";           // stops the game and its sound
+  currentGame = null;
+  playerEl.classList.remove("open");
+  document.body.style.overflow = "";
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (lastFocus) lastFocus.focus();
+}
+
+// Leaving browser full screen (Esc) also closes the player
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && playerEl.classList.contains("open")) closeGame();
+});
+
+/* ---------- Contact form ---------- */
+function openContact() {
+  lastFocus = document.activeElement;
+  if (!contactBody.firstChild) {
+    const f = document.createElement("iframe");
+    f.src = CONTACT_URL;
+    f.title = "Gameloft for Brands contact form";
+    contactBody.appendChild(f);
+  }
+  contactEl.classList.add("open");
+  document.body.style.overflow = "hidden";
+  contactEl.querySelector(".close-btn").focus();
+}
+function closeContact() {
+  if (!contactEl.classList.contains("open")) return;
+  contactEl.classList.remove("open");
+  document.body.style.overflow = "";
+  if (lastFocus) lastFocus.focus();
+}
+
+/* ---------- LinkedIn share ---------- */
+function shareText() {
+  // Industry of the game being played, else of the selected filter, else all of them
+  const id = currentGame ? currentGame.industry : currentIndustry;
+  const ind = INDUSTRIES.find(i => i.id === id);
+  const sentence = ind
+    ? `Great gamified campaign on the #COMBO! network for ${/^[aeiou]/i.test(ind.post) ? "an" : "a"} ${ind.post} brand 🎮`
+    : `Great gamified campaigns on the #COMBO! network for ${INDUSTRIES.map(i => i.post).join(" and ")} brands 🎮`;
+  const page = /^https?:/.test(location.protocol)
+    ? location.href.split("#")[0] + (ind ? "#" + ind.id : "")
+    : FALLBACK_SHARE_URL;
+  return `${sentence}\n\n${page}\n\n#PlayableAds #Gaming #GameloftForBrands`;
+}
+
+function share() {
+  // Opens the LinkedIn post composer with the text already written
+  const shareUrl = "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(shareText());
+  window.open(shareUrl, "linkedin-share", "width=700,height=720,noopener");
+}
+
+/* ---------- Wiring ---------- */
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-action]");
+  if (!a) return;
+  ({
+    share,
+    contact: openContact,
+    // The form can't show over a full-screen game, so close the game first
+    "contact-from-player": () => { const back = lastFocus; closeGame(); openContact(); lastFocus = back; },
+    "close-player": closeGame,
+    "close-contact": closeContact
+  })[a.dataset.action]?.();
+});
+contactEl.addEventListener("click", e => { if (e.target === contactEl) closeContact(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeGame(); closeContact(); }
+});
+
+renderChips();
+renderGrid();
+setIndustry(location.hash.slice(1) || "all", false);
+</script>
+</body>
+</html>
