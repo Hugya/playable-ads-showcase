@@ -1,0 +1,12 @@
+﻿Disney Pixar | THE INCREDIBLES 2 | ROMANIA - Gameloft "Interactive video with QTE" (2018)
+
+Contents
+- index.html: start page (local mode, window.fromCache = '1')
+- a4a1bf44e0131c85a75d4eccbf030cd3.js: creative engine (PixiJS) with the asset tables and embedded GUI
+- 000020.*: video (mp4), QTE images, end screen, sounds, font, CSS
+
+How to play it
+Browsers block local files opened by double-click (file://), so serve the folder with a small web server, e.g.:
+  npx serve .        then open http://localhost:3000
+or put the folder on any web host (GitHub Pages works).
+The clickthrough points to cineforum.ro; tracking calls to Gameloft/Gemius fail silently offline.
