@@ -1,12 +1,40 @@
 {
   "industries": [
-    { "id": "toys", "label": "Toys & Games", "post": "toy" },
-    { "id": "entertainment", "label": "Entertainment & Film", "post": "entertainment & film" },
-    { "id": "food", "label": "Food & Restaurants", "post": "food & restaurant" },
-    { "id": "beauty", "label": "Beauty & Skincare", "post": "beauty & skincare" },
-    { "id": "automotive", "label": "Automotive", "post": "automotive" },
-    { "id": "public-sector", "label": "Public Sector", "post": "public sector" },
-    { "id": "retail", "label": "Retail & E-commerce", "post": "retail" }
+    {
+      "id": "toys",
+      "label": "Toys & Games",
+      "post": "toy"
+    },
+    {
+      "id": "entertainment",
+      "label": "Entertainment & Film",
+      "post": "entertainment & film"
+    },
+    {
+      "id": "food",
+      "label": "Food & Restaurants",
+      "post": "food & restaurant"
+    },
+    {
+      "id": "beauty",
+      "label": "Beauty & Skincare",
+      "post": "beauty & skincare"
+    },
+    {
+      "id": "automotive",
+      "label": "Automotive",
+      "post": "automotive"
+    },
+    {
+      "id": "public-sector",
+      "label": "Public Sector",
+      "post": "public sector"
+    },
+    {
+      "id": "retail",
+      "label": "Retail & E-commerce",
+      "post": "retail"
+    }
   ],
   "games": [
     {
@@ -148,6 +176,16 @@
       "orientation": "portrait",
       "thumb": "https://forbrands.assets.gameloft.com/assets/combo/primate.png",
       "src": "https://oms.gold.g4b.gameloft.com/iframe/?message=U2FsdGVkX18%2BoAaXcCeCV%2FiyIe2rtgGcMx7Gy%2Bu36lDGFr6z%2BcD7HNSJ%2BpUaCzL5%2FctZR6BGt8MQWj4ovmUD41eirn0xxk89uiCII3vZrAy2nPul%2BmuNTIyuavX1Ej58VSHfi9UwHfLqEUrabP%2FvFw%3D%3D"
+    },
+    {
+      "id": "warner-bros",
+      "title": "Warner Bros",
+      "subtitle": "Dune",
+      "industry": "entertainment",
+      "format": "playable",
+      "orientation": "portrait",
+      "thumb": "thumbs/warner-bros-mx8pg0bj.jpg",
+      "src": "https://playables.ads-server.gameloft.com/phone/938448ab5669/index.html"
     }
   ]
 }
