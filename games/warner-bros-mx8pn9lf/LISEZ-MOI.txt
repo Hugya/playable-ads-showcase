@@ -1,0 +1,7 @@
+﻿Dune : Part Three (Warner Bros) - jeu HTML5 jouable (format telephone, portrait)
+Source : https://playables.ads-server.gameloft.com/phone/938448ab5669/index.html
+
+- Un seul fichier autonome : index.html (toutes les images et tout le code sont dedans).
+- Pour jouer : ouvrir index.html dans un navigateur, ou le deposer sur n'importe quel hebergement web.
+- Aucun fichier externe n'est charge pendant la partie.
+- Le bouton d'appel a l'action ouvre https://www.dunemovie.com.sg/?campaign=db_gameloft_ps

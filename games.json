@@ -185,7 +185,8 @@
       "format": "playable",
       "orientation": "portrait",
       "thumb": "thumbs/warner-bros-mx8pg0bj.jpg",
-      "src": "https://playables.ads-server.gameloft.com/phone/938448ab5669/index.html"
+      "src": "games/warner-bros-mx8pn9lf/index.html",
+      "hosted": "games/warner-bros-mx8pn9lf/"
     }
   ]
 }
