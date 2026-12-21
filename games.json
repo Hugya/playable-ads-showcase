@@ -187,6 +187,17 @@
       "thumb": "thumbs/warner-bros-mx8pg0bj.jpg",
       "src": "games/warner-bros-mx8pn9lf/index.html",
       "hosted": "games/warner-bros-mx8pn9lf/"
+    },
+    {
+      "id": "land-rover",
+      "title": "Land Rover",
+      "subtitle": "Discovery · Dubai desert drive",
+      "industry": "automotive",
+      "format": "playable",
+      "orientation": "landscape",
+      "thumb": "thumbs/land-rover.jpg",
+      "src": "games/land-rover/index.html",
+      "hosted": "games/land-rover/"
     }
   ]
 }
