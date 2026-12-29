@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bucket Cops</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #140808; overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+"use strict";
+
+/* =========================================================
+   BUCKET COPS — first-person "light-gun" nugget shooter
+   Tap a bucket cop to fire a nugget into its bucket.
+   2 nuggets = bucket full = cop gone. Tap the nugget box to reload.
+   ========================================================= */
+
+const W = 720, H = 1280;
+const MAX_HEARTS = 4, MAX_AMMO = 6, NEED = 2, COP_SIZE = 1.35;
+const PIX = '"Press Start 2P", "Courier New", monospace';
+const RED = "#e4002b", DARK_RED = "#8f0019", CREAM = "#fff6e5", INK = "#1b1b1b", GOLD = "#f6b21a";
+
+/* ---------- Canvas ---------- */
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let scale = 1, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+  cv.style.width = W * scale + "px"; cv.style.height = H * scale + "px";
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+}
+window.addEventListener("resize", resize); resize();
+
+/* ---------- Audio ---------- */
+let ac = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (ac && ac.state === "suspended") ac.resume();
+}
+function tone(f1, f2, dur, type = "square", vol = 0.08, delay = 0) {
+  if (!ac) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(dur, vol = 0.15, delay = 0) {
+  if (!ac) return;
+  const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = vol;
+  s.connect(g).connect(ac.destination); s.start(ac.currentTime + delay);
+}
+const sfx = {
+  shoot:  () => { tone(900, 260, 0.09, "square", 0.06); noise(0.05, 0.08); },
+  plop:   () => tone(320, 140, 0.12, "sine", 0.2),
+  thunk:  () => { tone(140, 80, 0.06, "square", 0.06); noise(0.04, 0.06); },
+  full:   () => { tone(523, 523, 0.08, "square", 0.06); tone(659, 659, 0.08, "square", 0.06, 0.07); tone(784, 1046, 0.16, "square", 0.06, 0.14); },
+  empty:  () => tone(1200, 1100, 0.03, "square", 0.04),
+  reload: () => { tone(300, 600, 0.06, "triangle", 0.08); tone(600, 900, 0.06, "triangle", 0.08, 0.1); },
+  hurt:   () => { noise(0.25, 0.25); tone(200, 50, 0.35, "sawtooth", 0.1); },
+  alarm:  () => tone(880, 880, 0.05, "square", 0.03),
+  oops:   () => { tone(400, 200, 0.2, "triangle", 0.1); tone(300, 150, 0.25, "triangle", 0.1, 0.15); },
+  stage:  () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.12, "square", 0.05, i * 0.09)); },
+  end:    (win) => (win ? [523, 659, 784, 1046, 1318] : [392, 330, 262]).forEach((f, i) => tone(f, f, 0.16, "triangle", 0.09, i * 0.14)),
+};
+
+/* ---------- Helpers ---------- */
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function poly(pts, fill, stroke, lw) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw || 2; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function text(str, x, y, size, color = "#fff", align = "center", weight = 900, stroke = null) {
+  ctx.font = `${weight} ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = "middle";
+  if (stroke) { ctx.lineJoin = "round"; ctx.lineWidth = size * 0.18; ctx.strokeStyle = stroke; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+// arcade pixel text
+function ptext(str, x, y, size, color = "#fff", align = "center", stroke = INK) {
+  ctx.font = `${size}px ${PIX}`;
+  ctx.textAlign = align; ctx.textBaseline = "middle";
+  if (stroke) { ctx.lineJoin = "round"; ctx.lineWidth = Math.max(5, size * 0.38); ctx.strokeStyle = stroke; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function drawReticle(x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = "round";
+  for (const [col, lw] of [["#fff", 11], [RED, 5]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.moveTo(-58, 0); ctx.lineTo(-16, 0); ctx.moveTo(16, 0); ctx.lineTo(58, 0);
+    ctx.moveTo(0, -58); ctx.lineTo(0, -16); ctx.moveTo(0, 16); ctx.lineTo(0, 58);
+    ctx.stroke();
+  }
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.restore();
+}
+const HEART = ["01100110", "11111111", "11111111", "01111110", "00111100", "00011000"];
+function pixelHeart(x, y, px, on) {
+  for (let r = 0; r < HEART.length; r++) for (let c = 0; c < 8; c++) if (HEART[r][c] === "1") { ctx.fillStyle = INK; ctx.fillRect(x + c * px - 2, y + r * px - 2, px + 4, px + 4); }
+  for (let r = 0; r < HEART.length; r++) for (let c = 0; c < 8; c++) if (HEART[r][c] === "1") {
+    ctx.fillStyle = on ? ((r === 1 && c === 1) ? "#fff" : RED) : "#4a4a4a"; ctx.fillRect(x + c * px, y + r * px, px, px);
+  }
+}
+// CRT scanlines + vignette
+const scanTile = document.createElement("canvas"); scanTile.width = 4; scanTile.height = 4;
+{ const sc = scanTile.getContext("2d"); sc.fillStyle = "rgba(0,0,0,0.13)"; sc.fillRect(0, 0, 4, 1); }
+let scanPat = null;
+function drawCRT() {
+  if (!scanPat) scanPat = ctx.createPattern(scanTile, "repeat");
+  ctx.fillStyle = scanPat; ctx.fillRect(0, 0, W, H);
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.72);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.42)");
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+// striped bucket (used by props, the poster and the player's hand)
+function bucketShape(cx, top, tw, bw, h, lw = 5, nuggets = 0) {
+  const bot = top + h, body = [[cx - tw / 2, top], [cx + tw / 2, top], [cx + bw / 2, bot], [cx - bw / 2, bot]];
+  ctx.save(); poly(body, "#fff"); ctx.clip();
+  for (let i = 0; i < 7; i += 2) poly([[cx + lerp(-tw / 2, tw / 2, i / 7), top], [cx + lerp(-tw / 2, tw / 2, (i + 1) / 7), top], [cx + lerp(-bw / 2, bw / 2, (i + 1) / 7), bot], [cx + lerp(-bw / 2, bw / 2, i / 7), bot]], RED);
+  ctx.fillStyle = "rgba(0,0,0,.16)"; ctx.fillRect(cx + tw * 0.22, top, tw * 0.3, h);
+  ctx.restore();
+  poly(body, null, INK, lw);
+  ctx.beginPath(); ctx.ellipse(cx, top, tw / 2 + 2, tw * 0.1, 0, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, top + 1, tw / 2 - tw * 0.07, tw * 0.06, 0, 0, 7); ctx.fillStyle = "#3a1d12"; ctx.fill();
+  for (let i = 0; i < nuggets; i++) drawNugget(cx + (i - (nuggets - 1) / 2) * tw * 0.24, top - tw * 0.05 - (i % 2) * tw * 0.05, i + 0.4, tw / 95, (i + 1) % 3);
+}
+
+/* =========================================================
+   STAGES (rail sequence: platform → train car → street)
+   ========================================================= */
+const COVER_SIZE = {         // width, height at scale 1
+  pillar: [110, 0], bench: [280, 120], seat: [300, 150], bin: [80, 120],
+  car: [400, 180], van: [320, 290], shelter: [170, 330], door: [240, 380],
+  booth: [260, 170], table: [220, 110], bucketbox: [260, 360],
+};
+const STAGES = [
+  {
+    name: "LE QUAI", vpY: 500, target: 6, maxActive: 2, aim: 3.2, civilians: false, time: 40,
+    covers: [
+      { type: "pillar", x: 250, foot: 650, modes: ["peek-left", "peek-right"] },
+      { type: "pillar", x: 560, foot: 720, modes: ["peek-left", "peek-right"] },
+      { type: "bench", x: 420, foot: 830, modes: ["pop"] },
+      { type: "bin", x: 615, foot: 960, modes: [] },
+      { type: "pillar", x: 120, foot: 1070, modes: ["peek-right"] },
+    ],
+    draw: drawQuai,
+  },
+  {
+    name: "LE WAGON", vpY: 520, target: 8, maxActive: 2, aim: 2.9, civilians: true, time: 45,
+    covers: [
+      { type: "door", x: 360, foot: 625, modes: ["walk"], noBlock: true },
+      { type: "seat", x: 225, foot: 700, modes: ["pop"] },
+      { type: "seat", x: 585, foot: 820, modes: ["pop"] },
+      { type: "seat", x: 150, foot: 1000, modes: ["pop"] },
+    ],
+    draw: drawWagon,
+  },
+  {
+    name: "LE RESTO", vpY: 520, target: 10, maxActive: 3, aim: 2.6, civilians: true, time: 50,
+    covers: [
+      { type: "pillar", x: 445, foot: 640, modes: ["peek-left", "peek-right"] },
+      { type: "booth", x: 565, foot: 700, modes: ["pop"] },
+      { type: "table", x: 300, foot: 790, modes: ["pop"] },
+      { type: "booth", x: 600, foot: 960, modes: ["pop"] },
+      { type: "bucketbox", x: 125, foot: 1090, modes: ["peek-right"] },
+    ],
+    draw: drawResto,
+  },
+];
+function scaleAt(st, y) { return clamp((y - st.vpY) / (1080 - st.vpY), 0.08, 3); }
+function ceilY(st, y) { return st.vpY - (y - st.vpY) * 1.05; }
+function coverRect(c) {
+  const st = STAGES[stageIdx];
+  const [w0, h0] = COVER_SIZE[c.type];
+  const w = w0 * c.s, h = c.type === "pillar" ? c.foot - Math.max(-50, ceilY(st, c.foot)) : h0 * c.s;
+  return { x: c.x - w / 2, y: c.foot - h, w, h };
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let state = "title";        // title | intro | play | travel | end
+let t = 0, stageIdx = 0, stageT = 0, travelT = 0;
+let hearts, score, filledTotal, stageFilled, shots, hits, combo, comboT, ammo, reloadT, shake, firstHit;
+let enemies = [], civilians = [], flying = [], particles = [], floaters = [], crackT = 0, spawnT, civT;
+let pointer = { x: W / 2, y: H / 2, mouse: false };
+let tapMarks = [], buttons = [], endWin = false, timeLeft = 0, recoil = 0, hitFx = [], glassCracks = [], endReason = "";
+const BEST_KEY = "bucket-cops-best";
+let best = 0; try { best = +localStorage.getItem(BEST_KEY) || 0; } catch (e) {}
+
+function resetGame() {
+  hearts = MAX_HEARTS; score = 0; filledTotal = 0; shots = 0; hits = 0; combo = 0; comboT = 0;
+  ammo = MAX_AMMO; reloadT = 0; shake = 0; crackT = 0; firstHit = false;
+  endReason = ""; stageIdx = 0; enterStage();
+}
+function enterStage() {
+  const st = STAGES[stageIdx];
+  for (const c of st.covers) c.s = scaleAt(st, c.foot);
+  enemies = []; civilians = []; flying = []; particles = []; floaters = [];
+  stageFilled = 0; stageT = 0; spawnT = 0.4; civT = rand(4, 7);
+  timeLeft = st.time; hitFx = []; glassCracks = [];
+  state = "intro";
+  sfx.stage();
+}
+
+/* =========================================================
+   ENEMIES
+   ========================================================= */
+function freeSlots() {
+  const st = STAGES[stageIdx], out = [];
+  for (const c of st.covers) for (const m of c.modes) {
+    if (!enemies.some(e => e.cover === c && (e.mode === m || m === "pop" || e.mode === "pop"))) out.push([c, m]);
+  }
+  return out;
+}
+function spawnEnemy() {
+  const slots = freeSlots();
+  if (!slots.length) return;
+  const st = STAGES[stageIdx];
+  const [c, mode] = pick(slots);
+  const e = { cover: c, mode, state: "emerge", k: 0, fill: 0, phase: rand(0, 6), wob: 0, aimT: 0,
+    aimDur: st.aim * rand(0.85, 1.15), x: c.x, y: c.foot, s: c.s * COP_SIZE, vx: 0, vy: 0, rot: 0 };
+  if (mode === "pop") e.popX = c.x + rand(-0.22, 0.22) * COVER_SIZE[c.type][0] * c.s;
+  if (mode === "walk") { e.state = "walk"; e.walkTo = { x: rand(200, 520), y: rand(860, 960) }; e.s = scaleAt(st, c.foot) * COP_SIZE; }
+  enemies.push(e);
+}
+function placeEnemy(e) {
+  const c = e.cover, r = coverRect(c), es = e.s;
+  const p = easeOut(clamp(e.k, 0, 1));
+  if (e.mode === "peek-left")  { e.x = lerp(r.x + 70 * es, r.x - 64 * es, p); e.y = c.foot - 2; }
+  if (e.mode === "peek-right") { e.x = lerp(r.x + r.w - 70 * es, r.x + r.w + 64 * es, p); e.y = c.foot - 2; }
+  if (e.mode === "pop")        { e.x = e.popX; e.y = lerp(c.foot + 260 * es, c.foot - 4, p); }
+}
+function copRect(e) {          // the bucket (generous hit box)
+  const s = e.s, pad = 16;
+  return { x: e.x - 64 * s - pad, y: e.y - 262 * s - pad, w: 128 * s + pad * 2, h: 170 * s + pad * 2 };
+}
+
+function updateEnemies(dt) {
+  const st = STAGES[stageIdx];
+  for (const e of enemies) {
+    e.phase += dt * 8; e.wob = Math.max(0, e.wob - dt * 4);
+    switch (e.state) {
+      case "emerge":
+        e.k += dt / 0.32; placeEnemy(e);
+        if (e.k >= 1) { e.state = "aim"; e.aimT = 0; }
+        break;
+      case "walk": {
+        e.k += dt * (0.16 + stageIdx * 0.04);
+        const k = clamp(e.k, 0, 1);
+        e.y = lerp(e.cover.foot, e.walkTo.y, k);
+        e.x = lerp(e.cover.x, e.walkTo.x, k);
+        e.s = scaleAt(st, e.y) * COP_SIZE;
+        if (k >= 1) { e.state = "aim"; e.aimT = e.aimDur * 0.35; }
+        break;
+      }
+      case "aim":
+        e.aimT += dt;
+        if (Math.floor(e.aimT * 4) !== Math.floor((e.aimT - dt) * 4) && e.aimT > e.aimDur * 0.6) sfx.alarm();
+        if (e.aimT >= e.aimDur) {
+          e.state = "charge"; e.k = 0;
+          e.from = { x: e.x, y: e.y, s: e.s };
+          e.to = { x: lerp(e.x, W / 2, 0.45), y: 1420, s: 2.4 };
+        }
+        break;
+      case "charge": {
+        e.k += dt / 0.55;
+        const k = clamp(e.k, 0, 1) ** 2;
+        e.x = lerp(e.from.x, e.to.x, k); e.y = lerp(e.from.y, e.to.y, k); e.s = lerp(e.from.s, e.to.s, k);
+        if (e.k >= 1) { e.state = "gone"; burst(e.x, 700, 18, ["#fff", "#ddd"], 600); hurtPlayer(); }
+        break;
+      }
+      case "full":
+        e.k += dt;
+        if (e.k > 0.35) { e.vy += 3000 * dt; e.y += e.vy * dt; e.x += e.vx * dt; e.rot += e.vx * 0.01 * dt; }
+        if (e.k > 1.6) e.state = "gone";
+        break;
+    }
+  }
+  enemies = enemies.filter(e => e.state !== "gone");
+}
+
+/* ---------- Civilians (don't hit them!) ---------- */
+function spawnCivilian() {
+  const st = STAGES[stageIdx];
+  const y = rand(700, 900), dir = Math.random() < 0.5 ? 1 : -1;
+  civilians.push({ x: dir > 0 ? -80 : W + 80, y, s: scaleAt(st, y), dir, speed: rand(130, 170), phase: 0, hit: 0 });
+}
+function civRect(c) { const s = c.s; return { x: c.x - 42 * s, y: c.y - 290 * s, w: 84 * s, h: 290 * s }; }
+
+/* =========================================================
+   SHOOTING
+   ========================================================= */
+function drawList() {      // everything in the scene, back to front
+  const st = STAGES[stageIdx], items = [];
+  for (const c of st.covers) items.push({ kind: "cover", d: c.foot, o: c });
+  for (const e of enemies) {
+    const attached = e.state === "emerge" || (e.state === "aim" && e.mode !== "walk") || (e.state === "full" && e.mode !== "walk" && e.k < 0.35);
+    items.push({ kind: "enemy", d: e.state === "charge" ? 5000 + e.k : attached ? e.cover.foot - 1 : e.y, o: e, attached });
+  }
+  for (const c of civilians) items.push({ kind: "civ", d: c.y, o: c });
+  items.sort((a, b) => a.d - b.d);
+  return items;
+}
+
+function fire(p) {
+  if (reloadT > 0) return;
+  if (ammo <= 0) { sfx.empty(); floater("RECHARGE !", W / 2, 1000, "#fff", 44); return; }
+  ammo--; shots++; recoil = 0.12;
+  sfx.shoot();
+  tapMarks.push({ x: p.x, y: p.y, life: 0.35 });
+  // light-gun style: the target is resolved where you tap, front-most first
+  let target = null;
+  for (const it of drawList().reverse()) {
+    if (it.kind === "cover") {
+      if (it.o.noBlock || it.o.invisible) continue;
+      if (inRect(p, coverRect(it.o))) { target = it; break; }
+    } else if (it.kind === "enemy") {
+      if (it.o.state === "full") continue;
+      if (inRect(p, copRect(it.o))) { target = it; break; }
+    } else if (inRect(p, civRect(it.o))) { target = it; break; }
+  }
+  flying.push({ sx: 590, sy: 1060, x: p.x, y: p.y, k: 0, dur: 0.13, s: target ? target.o.s : 0.4, target, rot: rand(0, 6), shape: Math.floor(rand(0, 3)) });
+}
+
+function resolveShot(sh) {
+  const tg = sh.target;
+  if (!tg) {
+    if (inWindow(sh)) { glassCracks.push({ x: sh.x, y: sh.y, seed: rand(0, 10) }); sfx.thunk(); }
+    burst(sh.x, sh.y, 5, ["#d9901f", CREAM], 200, [3, 6]); return;
+  }
+  if (tg.kind === "cover") { sfx.thunk(); burst(sh.x, sh.y, 7, ["#d9901f", "#8a4f0c"], 260, [3, 7]); return; }
+  if (tg.kind === "civ") {
+    sfx.oops(); hearts--; shake = 10; combo = 0; tg.o.hit = 1.5;
+    floater("PAS LES CLIENTS !", W / 2, 560, "#fff", 46);
+    if (hearts <= 0) endGame(false);
+    return;
+  }
+  const e = tg.o;
+  if (e.state === "full" || e.state === "gone") return;
+  hits++; e.fill++; e.wob = 1; sfx.plop();
+  firstHit = true;
+  burst(sh.x, sh.y, 6, [GOLD, "#d98b1c", CREAM], 300, [4, 8]);
+  hitFx.push({ x: sh.x, y: sh.y, life: 0.32, label: e.fill >= NEED ? "K.O.!" : "HIT!" });
+  if (e.fill >= NEED) {
+    const quick = e.state === "emerge" || (e.state === "aim" && e.aimT < 0.9);
+    e.state = "full"; e.k = 0; e.vy = -1100 * Math.max(0.5, e.s); e.vx = (e.x < W / 2 ? -1 : 1) * 300;
+    stageFilled++; filledTotal++; combo++; comboT = 2;
+    const pts = (100 + (quick ? 50 : 0)) * Math.min(combo, 5);
+    score += pts; sfx.full(); shake = Math.max(shake, 5);
+    burst(e.x, e.y - 170 * e.s, 26, [RED, "#fff", GOLD], 750);
+    floater("+" + pts, e.x, e.y - 300 * e.s, GOLD, 56);
+    if (quick) floater("RAPIDE !", e.x, e.y - 360 * e.s, "#fff", 34);
+    if (combo >= 2) floater("COMBO x" + Math.min(combo, 5), W / 2, 420, "#fff", 44);
+  } else {
+    score += 20;
+    floater(e.fill + "/" + NEED, e.x, e.y - 300 * e.s, "#fff", 40);
+  }
+}
+
+function reload() {
+  if (reloadT > 0 || ammo === MAX_AMMO) return;
+  reloadT = 0.45; sfx.reload();
+}
+
+function hurtPlayer() {
+  if (state !== "play" && state !== "intro") return;
+  hearts--; crackT = 1.4; shake = 18; combo = 0;
+  sfx.hurt();
+  floater("BONK !", W / 2, 640, "#fff", 80);
+  if (hearts <= 0) endGame(false);
+}
+
+/* ---------- Effects ---------- */
+function burst(x, y, n, colors, spd = 500, size = [6, 14]) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), v = rand(spd * 0.3, spd);
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, life: rand(0.5, 1),
+      size: rand(size[0], size[1]), color: colors[i % colors.length], rot: rand(0, 6), vr: rand(-10, 10) });
+  }
+}
+function floater(str, x, y, color = "#fff", size = 46) { floaters.push({ str, x: clamp(x, 130, W - 130), y, color, size, life: 1.1 }); }
+
+/* =========================================================
+   INPUT
+   ========================================================= */
+const RELOAD_ZONES = [{ x: 165, y: H - 178, w: 300, h: 72 }, { x: 480, y: H - 250, w: 240, h: 250 }];
+function toLogical(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) / scale, y: (ev.clientY - r.top) / scale }; }
+cv.addEventListener("pointermove", ev => { const p = toLogical(ev); pointer.x = p.x; pointer.y = p.y; pointer.mouse = ev.pointerType === "mouse"; });
+cv.addEventListener("pointerdown", ev => {
+  ev.preventDefault(); audio();
+  const p = toLogical(ev); pointer.x = p.x; pointer.y = p.y; pointer.mouse = ev.pointerType === "mouse";
+  for (const b of buttons) if (inRect(p, b)) { b.fn(); return; }
+  if (state === "title") { startGame(); return; }
+  if (state !== "play" && state !== "intro") return;
+  if (RELOAD_ZONES.some(z => inRect(p, z)) || ev.button === 2) { reload(); return; }
+  if (state === "play") fire(p);
+});
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+function startGame() { resetGame(); }
+function endGame(win) {
+  if (state === "end") return;
+  state = "end"; stageT = 0; endWin = win; sfx.end(win);
+  if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, best); } catch (e) {} }
+}
+
+/* =========================================================
+   UPDATE
+   ========================================================= */
+function update(dt) {
+  t += dt;
+  shake = Math.max(0, shake - dt * 30);
+  crackT = Math.max(0, crackT - dt);
+  for (const m of tapMarks) m.life -= dt; tapMarks = tapMarks.filter(m => m.life > 0);
+  updateFx(dt);
+  if (state === "title" || state === "end") return;
+
+  if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) ammo = MAX_AMMO; }
+  comboT -= dt; if (comboT <= 0) combo = 0;
+
+  recoil = Math.max(0, recoil - dt);
+  for (const h of hitFx) h.life -= dt; hitFx = hitFx.filter(h => h.life > 0);
+  for (const sh of flying) { sh.k += dt / sh.dur; if (sh.k >= 1 && !sh.done) { sh.done = true; resolveShot(sh); } }
+  flying = flying.filter(s => !s.done);
+  if (state === "end") return;
+
+  if (state === "intro") { stageT += dt; if (stageT > 1.5) { state = "play"; stageT = 0; } return; }
+  if (state === "travel") { travelT += dt; if (travelT > 1.3) { stageIdx++; enterStage(); } return; }
+
+  // play
+  stageT += dt;
+  const st = STAGES[stageIdx];
+  timeLeft -= dt;
+  if (timeLeft <= 0) { timeLeft = 0; endReason = "time"; endGame(false); return; }
+  const active = enemies.filter(e => e.state !== "full").length;
+  const remaining = st.target - stageFilled - active;
+  const maxActive = stageIdx === 0 && stageT < 7 ? 1 : st.maxActive;
+  spawnT -= dt;
+  if (spawnT <= 0 && remaining > 0 && active < maxActive) { spawnEnemy(); spawnT = rand(0.5, 1.1); }
+
+  if (st.civilians) { civT -= dt; if (civT <= 0) { spawnCivilian(); civT = rand(5, 8); } }
+  for (const c of civilians) { c.x += c.dir * c.speed * dt; c.phase += dt * 9; c.hit = Math.max(0, c.hit - dt); }
+  civilians = civilians.filter(c => c.x > -150 && c.x < W + 150);
+
+  updateEnemies(dt);
+
+  if (state === "play" && stageFilled >= st.target && !enemies.length) {
+    const tb = Math.ceil(timeLeft) * 10;
+    score += tb;
+    floater("TIME BONUS +" + tb, W / 2, 700, "#fff", 40);
+    if (stageIdx === STAGES.length - 1) { score += hearts * 300; endGame(true); }
+    else { state = "travel"; travelT = 0; score += 200; floater("STATION SUIVANTE !", W / 2, 600, GOLD, 54); }
+  }
+}
+function updateFx(dt) {
+  for (const p of particles) { p.vy += 1400 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  for (const f of floaters) { f.y -= 70 * dt; f.life -= dt; }
+  floaters = floaters.filter(f => f.life > 0);
+}
+
+/* =========================================================
+   DRAW — stage backdrops
+   ========================================================= */
+function drawQuai() {
+  // ceiling + lights
+  poly([[0, 0], [W, 0], [460, 400], [260, 400]], "#3a2622");
+  for (const k of [0.15, 0.35, 0.6, 0.9]) {
+    const y = lerp(400, -40, k), w = lerp(40, 340, k), h = lerp(4, 26, k);
+    rr(360 - w / 2, y, w, h, h / 2); ctx.fillStyle = "#fff6cf"; ctx.fill();
+  }
+  // tunnel mouth
+  ctx.fillStyle = "#1b0f0f"; ctx.fillRect(260, 400, 200, 100);
+  rr(300, 418, 120, 34, 6); ctx.fillStyle = RED; ctx.fill(); text("YUM", 360, 436, 22, "#fff");
+  // left wall (tiles + brand band)
+  const topL = x => 400 * x / 260, botL = x => 1040 - 540 * x / 260;
+  poly([[0, 0], [260, 400], [260, 500], [0, 1040]], "#efe3cf");
+  ctx.strokeStyle = "rgba(0,0,0,.09)"; ctx.lineWidth = 2;
+  for (let i = 1; i < 14; i++) { const k = i / 14; ctx.beginPath(); ctx.moveTo(0, lerp(0, 1040, k)); ctx.lineTo(260, lerp(400, 500, k)); ctx.stroke(); }
+  const xs = [0, 60, 110, 150, 182, 208, 228, 246, 260];
+  for (const x of xs) { ctx.beginPath(); ctx.moveTo(x, topL(x)); ctx.lineTo(x, botL(x)); ctx.stroke(); }
+  for (let i = 0; i < 8; i++) {
+    const a = xs[i], b = xs[i + 1];
+    poly([[a, lerp(topL(a), botL(a), .42)], [b, lerp(topL(b), botL(b), .42)], [b, lerp(topL(b), botL(b), .5)], [a, lerp(topL(a), botL(a), .5)]], i % 2 ? "#fff" : RED);
+  }
+  // poster
+  poly([[30, 250], [120, 300], [120, 410], [30, 430]], "#fff");
+  poly([[38, 262], [112, 306], [112, 402], [38, 420]], RED);
+  drawNugget(72, 330, 0.3, 1.2, 0); drawNugget(80, 372, -0.4, 1.0, 1);
+  // right wall + track pit
+  poly([[W, 0], [460, 400], [460, 490], [W, 640]], "#2a1b1b");
+  poly([[W, 300], [460, 445], [460, 455], [W, 340]], RED);
+  poly([[460, 490], [460, 500], [W, 800], [W, 640]], "#120909");
+  ctx.strokeStyle = "#8a8a8a"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(462, 494); ctx.lineTo(W, 690); ctx.moveTo(462, 497); ctx.lineTo(W, 750); ctx.stroke();
+  // floor
+  poly([[0, 1040], [260, 500], [460, 500], [W, 800], [W, H], [0, H]], "#bcae98");
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = "rgba(0,0,0,.1)"; ctx.lineWidth = 2;
+  for (let x = -900; x <= 1700; x += 160) { ctx.beginPath(); ctx.moveTo(360, 500); ctx.lineTo(x, H); ctx.stroke(); }
+  for (const y of [540, 600, 690, 820, 1000, 1240]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.restore();
+  poly([[447, 502], [460, 500], [W, 800], [W, 840]], "#f6c544");
+}
+
+function drawWagon() {
+  // ceiling + lights
+  poly([[0, 0], [W, 0], [440, 450], [280, 450]], "#d9d6cf");
+  for (const k of [0.2, 0.45, 0.75]) {
+    const y = lerp(450, -20, k), w = lerp(30, 300, k), h = lerp(4, 22, k);
+    rr(360 - w / 2, y, w, h, h / 2); ctx.fillStyle = "#fffbe8"; ctx.fill();
+  }
+  // side walls with windows (tunnel lights streak by)
+  const topL = x => 450 * x / 280, botL = x => 1060 - 440 * x / 280;
+  for (const side of [-1, 1]) {
+    const X = x => side < 0 ? x : W - x;
+    poly([[X(0), 0], [X(280), 450], [X(280), 620], [X(0), 1060]], "#c7c2b8");
+    poly([[X(0), 120], [X(280), 470], [X(280), 488], [X(0), 200]], RED);
+    for (const [a, b] of [[10, 120], [150, 220], [238, 268]]) {
+      const pts = [[X(a), lerp(topL(a), botL(a), .33)], [X(b), lerp(topL(b), botL(b), .33)], [X(b), lerp(topL(b), botL(b), .56)], [X(a), lerp(topL(a), botL(a), .56)]];
+      poly(pts, "#16233a");
+      ctx.save(); ctx.clip();
+      const off = ((t * 1400) % 400) * -side;
+      ctx.fillStyle = "rgba(255,220,140,.5)";
+      for (let i = -3; i < 4; i++) ctx.fillRect(360 + off + i * 400 - 15, 0, 30, H);
+      ctx.restore();
+      poly(pts, null, "#888", 3);
+    }
+  }
+  ctx.fillStyle = "#bdb8ad"; ctx.fillRect(280, 450, 160, 170);
+  // floor
+  poly([[0, 1060], [280, 620], [440, 620], [W, 1060], [W, H], [0, H]], "#5d6472");
+  poly([[330, 620], [390, 620], [470, H], [250, H]], "#6c7383");
+  ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 2;
+  for (const y of [660, 730, 840, 1000, 1220]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // grab poles
+  for (const [x, y0, y1, w] of [[305, 450, 640, 4], [425, 450, 660, 5]]) { ctx.fillStyle = "#f2c230"; ctx.fillRect(x - w / 2, y0, w, y1 - y0); }
+}
+
+const RT = x => 400 * x / 260, RB = x => 1040 - 480 * x / 260;
+const RESTO_WINDOWS = [[6, 112], [128, 204], [216, 252]];
+function windowQuad(a, b) { return [[a, lerp(RT(a), RB(a), .1)], [b, lerp(RT(b), RB(b), .1)], [b, lerp(RT(b), RB(b), .64)], [a, lerp(RT(a), RB(a), .64)]]; }
+function inWindow(p) {
+  if (STAGES[stageIdx].draw !== drawResto) return false;
+  for (const [a, b] of RESTO_WINDOWS) if (p.x >= a && p.x <= b) {
+    if (p.y >= lerp(RT(p.x), RB(p.x), .1) && p.y <= lerp(RT(p.x), RB(p.x), .64)) return true;
+  }
+  return false;
+}
+function drawGlassCrack(c) {
+  ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.5;
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2 + c.seed; let x = c.x, y = c.y;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let j = 0; j < 4; j++) { const ang = a + Math.sin(c.seed * 3 + i * 5 + j) * 0.5; x += Math.cos(ang) * 24; y += Math.sin(ang) * 24; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  for (let i = 0; i <= 9; i++) { const a = i / 9 * Math.PI * 2 + c.seed, r = 16 + Math.sin(i * 3 + c.seed) * 5; ctx[i ? "lineTo" : "moveTo"](c.x + Math.cos(a) * r, c.y + Math.sin(a) * r); }
+  ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(c.x, c.y, 4, 0, 7); ctx.fill();
+}
+function drawPendant(x, y, s) {
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x, -10); ctx.lineTo(x, y - 40 * s); ctx.stroke();
+  poly([[x - 40 * s, y], [x + 40 * s, y], [x + 190 * s, y + 460 * s], [x - 190 * s, y + 460 * s]], "rgba(255,226,150,.10)");
+  ctx.beginPath(); ctx.moveTo(x - 72 * s, y); ctx.quadraticCurveTo(x - 64 * s, y - 52 * s, x, y - 54 * s); ctx.quadraticCurveTo(x + 64 * s, y - 52 * s, x + 72 * s, y); ctx.closePath();
+  ctx.fillStyle = RED; ctx.fill(); ctx.lineWidth = 4 * s; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x - 30 * s, y - 32 * s, 9 * s, 14 * s, -0.6, 0, 7); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y + 3 * s, 30 * s, 12 * s, 0, 0, 7); ctx.fillStyle = "#fff8d8"; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y + 6 * s, 60 * s, 0, 7); ctx.fillStyle = "rgba(255,240,190,.18)"; ctx.fill();
+}
+function drawResto() {
+  // ceiling with ducts
+  poly([[0, 0], [W, 0], [460, 400], [260, 400]], "#2b2326");
+  ctx.strokeStyle = "#40363a"; ctx.lineWidth = 16;
+  for (const x of [-160, 150, 570, 880]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(lerp(x, 360, 0.8), 320); ctx.stroke(); }
+  ctx.strokeStyle = "#1a1416"; ctx.lineWidth = 6;
+  for (const y of [70, 180, 270, 340]) { const k = y / 400; ctx.beginPath(); ctx.moveTo(lerp(0, 260, k), y); ctx.lineTo(lerp(W, 460, k), y); ctx.stroke(); }
+  // back wall: menu boards + counter
+  ctx.fillStyle = "#e6d3bb"; ctx.fillRect(260, 400, 200, 160);
+  for (let i = 0; i < 3; i++) {
+    const bx = 270 + i * 62;
+    ctx.fillStyle = INK; ctx.fillRect(bx, 414, 56, 44);
+    ctx.fillStyle = i === 1 ? RED : "#fff1d8"; ctx.fillRect(bx + 3, 417, 50, 38);
+    bucketShape(bx + 22, 428, 18, 14, 20, 1.5, 0); drawNugget(bx + 40, 444, 0.4, 0.5, i % 3);
+  }
+  ctx.fillStyle = RED; ctx.fillRect(260, 498, 200, 62); ctx.fillStyle = "#fff"; ctx.fillRect(260, 506, 200, 6);
+  // left wall: big windows on the city
+  poly([[0, 0], [260, 400], [260, 560], [0, 1040]], "#4a3a3c");
+  for (const [a, b] of RESTO_WINDOWS) {
+    const q = windowQuad(a, b);
+    ctx.save(); poly(q, "#000"); ctx.clip();
+    const g = ctx.createLinearGradient(0, 60, 0, 700); g.addColorStop(0, "#4b6fd6"); g.addColorStop(1, "#d8e4fb");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 260, 1040);
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(70, 160, 62, 20, 0, 0, 7); ctx.ellipse(200, 250, 40, 13, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      const bx = i * 30 - 10, top = 470 - ((i * 71) % 150) - i * 16;
+      ctx.fillStyle = i % 2 ? "#b48aa3" : "#d3abba"; ctx.fillRect(bx, top, 28, 800);
+      ctx.fillStyle = "rgba(255,255,255,.4)"; for (let j = 0; j < 12; j++) ctx.fillRect(bx + 6, top + 12 + j * 24, 6, 9);
+    }
+    ctx.fillStyle = "#3f8a4a"; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(10 + i * 42, 680 - i * 34, 50, 0, 7); ctx.fill(); }
+    poly([[a + 10, 0], [a + 46, 0], [a - 60, 1040], [a - 96, 1040]], "rgba(255,255,255,.16)");
+    for (const c of glassCracks) drawGlassCrack(c);
+    ctx.restore();
+    poly(q, null, INK, 7);
+  }
+  // right wall: wainscot + big poster
+  const T2 = x => 400 - (x - 460) * 400 / 260, B2 = x => 560 + (x - 460) * 480 / 260;
+  const wq = (a, b, k0, k1, col) => poly([[a, lerp(T2(a), B2(a), k0)], [b, lerp(T2(b), B2(b), k0)], [b, lerp(T2(b), B2(b), k1)], [a, lerp(T2(a), B2(a), k1)]], col);
+  poly([[W, 0], [460, 400], [460, 560], [W, 1040]], "#d9b48f");
+  wq(460, W, .72, 1, "#a8382f"); wq(460, W, .70, .73, "#fff");
+  wq(492, 712, .12, .56, INK); wq(498, 706, .14, .54, RED);
+  text("YUM", 610, 292, 50, "#fff", "center", 900, INK);
+  bucketShape(608, 360, 96, 76, 110, 4, 3);
+  // plant
+  ctx.fillStyle = "#6b4a2e"; ctx.fillRect(498, 690, 40, 46);
+  ctx.fillStyle = "#3d8b4d"; for (const [dx, dy, r] of [[-14, -14, 28], [16, -22, 26], [0, -44, 26], [24, 0, 22], [-24, 4, 20]]) { ctx.beginPath(); ctx.arc(518 + dx, 690 + dy, r, 0, 7); ctx.fill(); }
+  // floor: glossy checker tiles
+  poly([[0, 1040], [260, 560], [460, 560], [W, 1040], [W, H], [0, H]], "#e9e1d6");
+  ctx.save(); ctx.clip();
+  const rows = [560, 585, 616, 656, 708, 778, 872, 1004, 1190, 1460];
+  for (let r = 0; r < rows.length - 1; r++) for (let c = -8; c < 8; c++) if ((r + c) % 2 === 0) {
+    const y0 = rows[r], y1 = rows[r + 1], f0 = (y0 - 520) / 40, f1 = (y1 - 520) / 40;
+    poly([[360 + c * 25 * f0, y0], [360 + (c + 1) * 25 * f0, y0], [360 + (c + 1) * 25 * f1, y1], [360 + c * 25 * f1, y1]], "#cfc3b4");
+  }
+  ctx.restore();
+  // ceiling lamps (drawn last so their light falls on everything)
+  drawPendant(250, 250, 0.8); drawPendant(500, 150, 1.05); drawPendant(360, 360, 0.45);
+}
+
+/* =========================================================
+   DRAW — covers
+   ========================================================= */
+function drawCover(c) {
+  if (c.invisible) return;
+  const r = coverRect(c), s = c.s;
+  ctx.save();
+  switch (c.type) {
+    case "pillar": {
+      ctx.fillStyle = "#e9dcc6"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(r.x + r.w * 0.72, r.y, r.w * 0.28, r.h);
+      const by = c.foot - 330 * s;
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? "#fff" : RED; ctx.fillRect(r.x + i * r.w / 4, by, r.w / 4, 70 * s); }
+      ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(c.x, c.foot - 470 * s, 34 * s, 0, 7); ctx.fill();
+      text("YUM", c.x, c.foot - 468 * s, 20 * s, "#fff");
+      ctx.fillStyle = "#555"; ctx.fillRect(r.x - 4 * s, c.foot - 26 * s, r.w + 8 * s, 26 * s);
+      break;
+    }
+    case "bench": {
+      ctx.fillStyle = "#333"; ctx.fillRect(r.x + 20 * s, r.y + 60 * s, 12 * s, 60 * s); ctx.fillRect(r.x + r.w - 32 * s, r.y + 60 * s, 12 * s, 60 * s);
+      for (let i = 0; i < 3; i++) { rr(r.x, r.y + i * 22 * s, r.w, 16 * s, 4 * s); ctx.fillStyle = i === 2 ? "#b5001f" : RED; ctx.fill(); }
+      rr(r.x - 6 * s, r.y + 66 * s, r.w + 12 * s, 20 * s, 6 * s); ctx.fillStyle = DARK_RED; ctx.fill();
+      break;
+    }
+    case "seat": {
+      rr(r.x, r.y, r.w, r.h * 0.7, 18 * s); ctx.fillStyle = "#284c8c"; ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.12)";
+      for (let i = 0; i < 6; i++) ctx.fillRect(r.x + 14 * s + i * 48 * s, r.y + 12 * s, 6 * s, r.h * 0.55);
+      rr(r.x - 8 * s, r.y + r.h * 0.6, r.w + 16 * s, r.h * 0.22, 10 * s); ctx.fillStyle = "#1c3768"; ctx.fill();
+      ctx.fillStyle = "#777"; ctx.fillRect(r.x + 12 * s, r.y + r.h * 0.8, r.w - 24 * s, r.h * 0.2);
+      ctx.fillStyle = "#e4c13a"; ctx.fillRect(r.x + r.w - 14 * s, r.y - 40 * s, 10 * s, r.h + 40 * s);
+      break;
+    }
+    case "bin": {
+      rr(r.x, r.y, r.w, r.h, 10 * s); ctx.fillStyle = RED; ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillRect(r.x, r.y + r.h * 0.3, r.w, r.h * 0.2);
+      rr(r.x - 5 * s, r.y - 8 * s, r.w + 10 * s, 14 * s, 6 * s); ctx.fillStyle = "#444"; ctx.fill();
+      break;
+    }
+    case "car": {
+      rr(r.x + r.w * 0.2, r.y, r.w * 0.55, r.h * 0.5, 30 * s); ctx.fillStyle = "#2f6fb2"; ctx.fill();
+      ctx.fillStyle = "#b7d6f2"; rr(r.x + r.w * 0.25, r.y + 12 * s, r.w * 0.2, r.h * 0.3, 8 * s); ctx.fill();
+      rr(r.x + r.w * 0.5, r.y + 12 * s, r.w * 0.2, r.h * 0.3, 8 * s); ctx.fill();
+      rr(r.x, r.y + r.h * 0.38, r.w, r.h * 0.45, 26 * s); ctx.fillStyle = "#3b86d6"; ctx.fill();
+      ctx.fillStyle = "#fff6a8"; ctx.beginPath(); ctx.arc(r.x + r.w - 16 * s, r.y + r.h * 0.55, 10 * s, 0, 7); ctx.fill();
+      for (const k of [0.2, 0.8]) {
+        ctx.fillStyle = "#151515"; ctx.beginPath(); ctx.arc(r.x + r.w * k, r.y + r.h * 0.83, 34 * s, 0, 7); ctx.fill();
+        ctx.fillStyle = "#999"; ctx.beginPath(); ctx.arc(r.x + r.w * k, r.y + r.h * 0.83, 14 * s, 0, 7); ctx.fill();
+      }
+      break;
+    }
+    case "van": {
+      rr(r.x, r.y, r.w, r.h * 0.85, 22 * s); ctx.fillStyle = "#fff"; ctx.fill();
+      for (let i = 0; i < 8; i += 2) { ctx.fillStyle = RED; ctx.fillRect(r.x + i * r.w / 8, r.y + r.h * 0.5, r.w / 8, r.h * 0.3); }
+      rr(r.x + r.w * 0.2, r.y + r.h * 0.12, r.w * 0.6, r.h * 0.3, 10 * s); ctx.fillStyle = RED; ctx.fill();
+      text("YUM", r.x + r.w / 2, r.y + r.h * 0.27, 52 * s, "#fff");
+      ctx.fillStyle = "#151515";
+      for (const k of [0.2, 0.8]) { ctx.beginPath(); ctx.arc(r.x + r.w * k, r.y + r.h * 0.88, 30 * s, 0, 7); ctx.fill(); }
+      break;
+    }
+    case "shelter": {
+      ctx.fillStyle = "rgba(190,230,255,.35)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = "#333"; ctx.lineWidth = 8 * s; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = RED; ctx.fillRect(r.x + 14 * s, r.y + 30 * s, r.w - 28 * s, r.h * 0.55);
+      text("YUM", c.x, r.y + 110 * s, 40 * s, "#fff");
+      drawNugget(c.x, r.y + 170 * s, 0.4, 2 * s, 0);
+      break;
+    }
+    case "booth": {
+      rr(r.x, r.y, r.w, r.h * 0.7, 26 * s); ctx.fillStyle = RED; ctx.fill(); ctx.lineWidth = 5 * s; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 4 * s;
+      for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(r.x + i * r.w / 4, r.y + 14 * s); ctx.lineTo(r.x + i * r.w / 4, r.y + r.h * 0.6); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(r.x + 18 * s, r.y + 10 * s, r.w - 36 * s, 8 * s);
+      rr(r.x - 10 * s, r.y + r.h * 0.58, r.w + 20 * s, r.h * 0.22, 12 * s); ctx.fillStyle = DARK_RED; ctx.fill(); ctx.lineWidth = 5 * s; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = "#3a2a22"; ctx.fillRect(r.x + 8 * s, r.y + r.h * 0.8, r.w - 16 * s, r.h * 0.2);
+      break;
+    }
+    case "table": {
+      ctx.fillStyle = "#2a2a2a"; ctx.fillRect(c.x - 10 * s, r.y + 20 * s, 20 * s, r.h - 20 * s);
+      ctx.beginPath(); ctx.ellipse(c.x, c.foot - 4 * s, 50 * s, 10 * s, 0, 0, 7); ctx.fill();
+      bucketShape(c.x + 55 * s, r.y - 50 * s, 50 * s, 40 * s, 50 * s, 3 * s, 2);
+      rr(r.x, r.y, r.w, 24 * s, 8 * s); ctx.fillStyle = "#e3b77a"; ctx.fill(); ctx.lineWidth = 5 * s; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.fillStyle = "#b9874b"; ctx.fillRect(r.x + 6 * s, r.y + 16 * s, r.w - 12 * s, 5 * s);
+      break;
+    }
+    case "bucketbox": {
+      bucketShape(c.x, r.y + 30 * s, r.w, r.w * 0.82, r.h - 30 * s, 7 * s, 0);
+      ctx.beginPath(); ctx.arc(c.x - 8 * s, r.y + r.h * 0.52, 62 * s, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 5 * s; ctx.strokeStyle = INK; ctx.stroke();
+      text("YUM", c.x - 8 * s, r.y + r.h * 0.52 + 2 * s, 42 * s, RED);
+      break;
+    }
+    case "door": {
+      ctx.fillStyle = "#8d877b"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = "#1d2433"; ctx.fillRect(r.x + r.w * 0.18, r.y + r.h * 0.1, r.w * 0.64, r.h * 0.9);
+      ctx.fillStyle = "rgba(255,230,160,.25)"; ctx.fillRect(r.x + r.w * 0.22, r.y + r.h * 0.14, r.w * 0.56, r.h * 0.4);
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+/* =========================================================
+   DRAW — characters
+   ========================================================= */
+function drawNugget(x, y, rot, s = 1, shape = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  ctx.beginPath();
+  if (shape === 0) ctx.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2);
+  else if (shape === 1) { ctx.moveTo(-14, -6); ctx.quadraticCurveTo(-4, -14, 12, -9); ctx.quadraticCurveTo(18, 4, 8, 11); ctx.quadraticCurveTo(-10, 14, -15, 4); ctx.closePath(); }
+  else { ctx.moveTo(-13, -9); ctx.quadraticCurveTo(6, -15, 15, -2); ctx.quadraticCurveTo(12, 12, -2, 11); ctx.quadraticCurveTo(-17, 8, -13, -9); ctx.closePath(); }
+  ctx.fillStyle = "#d9901f"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#8a4f0c"; ctx.stroke();
+  ctx.fillStyle = "#f3c053"; ctx.beginPath(); ctx.ellipse(-4, -4, 6, 3.5, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#b86d12";
+  [[5, 3], [-6, 5], [8, -4], [0, 6]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a, b, 1.6, 0, 7); ctx.fill(); });
+  ctx.restore();
+}
+function glove(x, y) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#222"; ctx.stroke(); }
+
+// Front-facing bucket cop. (x,y) = feet. pose: idle | aim | charge | happy
+function drawCop(x, y, s, o) {
+  const pose = o.pose, happy = pose === "happy", walking = o.walking;
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale(s, s);
+  if (!o.noShadow) { ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(0, 4, 70, 12, 0, 0, Math.PI * 2); ctx.fill(); }
+
+  const legTop = -96, bob = walking ? Math.abs(Math.sin(o.phase)) * 6 : 0;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const lifts = [-1, 1].map(k => walking ? Math.max(0, Math.sin(o.phase + (k > 0 ? Math.PI : 0))) * 16 : 0);
+  for (const pass of [0, 1]) {
+    ctx.lineWidth = pass ? 14 : 22; ctx.strokeStyle = pass ? "#2c2c38" : INK;
+    [-1, 1].forEach((k, i) => { const lift = lifts[i];
+      ctx.beginPath(); ctx.moveTo(k * 24, legTop - bob); ctx.lineTo(k * 28, -50 - lift * 0.5); ctx.lineTo(k * 26, -10 - lift); ctx.stroke(); });
+  }
+  [-1, 1].forEach((k, i) => { rr(k * 26 - 20, -18 - lifts[i], 40, 18, 8); ctx.fillStyle = "#111"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); });
+  ctx.translate(0, -bob);
+  ctx.rotate(Math.sin(t * 40) * (o.wob || 0) * 0.07);
+
+  const top = -246, tw = 124, bwB = 98, armY = top + 72;
+  // free arm
+  const wave = pose === "aim" ? Math.sin(t * 10) * 6 : 0;
+  for (const pass of [0, 1]) {
+    ctx.lineWidth = pass ? 12 : 20; ctx.strokeStyle = pass ? "#2c2c38" : INK;
+    ctx.beginPath(); ctx.moveTo(-54, armY); ctx.lineTo(-82, armY + 26 + wave); ctx.lineTo(-78, armY + 58); ctx.stroke();
+  }
+  glove(-78, armY + 62);
+
+  // bucket body
+  ctx.save();
+  poly([[-tw / 2, top], [tw / 2, top], [bwB / 2, legTop], [-bwB / 2, legTop]], "#fff");
+  ctx.clip();
+  for (let i = 0; i < 7; i += 2) {
+    const a0 = i / 7, a1 = (i + 1) / 7;
+    poly([[lerp(-tw / 2, tw / 2, a0), top], [lerp(-tw / 2, tw / 2, a1), top], [lerp(-bwB / 2, bwB / 2, a1), legTop], [lerp(-bwB / 2, bwB / 2, a0), legTop]], RED);
+  }
+  ctx.fillStyle = "#fff"; ctx.fillRect(-tw / 2, top + 24, tw, 74);
+  ctx.fillStyle = RED; ctx.fillRect(-tw / 2, top + 24, tw, 5); ctx.fillRect(-tw / 2, top + 93, tw, 5);
+  const sh = ctx.createLinearGradient(-tw / 2, 0, tw / 2, 0);
+  sh.addColorStop(0, "rgba(0,0,0,.2)"); sh.addColorStop(0.3, "rgba(0,0,0,0)"); sh.addColorStop(0.75, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.22)");
+  ctx.fillStyle = sh; ctx.fillRect(-tw / 2, top, tw, 160);
+  ctx.restore();
+  poly([[-tw / 2, top], [tw / 2, top], [bwB / 2, legTop], [-bwB / 2, legTop]], null, INK, 6);
+
+  // face: sunglasses + moustache
+  const fy = top + 52;
+  if (!happy) {
+    ctx.fillStyle = "#111"; ctx.fillRect(-46, fy - 12, 92, 5);
+    rr(-42, fy - 10, 36, 23, 8); ctx.fill(); rr(6, fy - 10, 36, 23, 8); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(-35, fy - 5, 11, 4); ctx.fillRect(13, fy - 5, 11, 4);
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 5;
+    const angry = pose === "aim" || pose === "charge" ? 5 : 0;
+    ctx.beginPath(); ctx.moveTo(-40, fy - 22 - angry); ctx.lineTo(-10, fy - 14); ctx.moveTo(40, fy - 22 - angry); ctx.lineTo(10, fy - 14); ctx.stroke();
+  } else {
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(-22, fy + 2, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(22, fy + 2, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+  ctx.fillStyle = "#3a2312";
+  ctx.beginPath(); ctx.moveTo(0, fy + 20);
+  ctx.bezierCurveTo(-14, fy + 10, -36, fy + 14, -44, fy + 32); ctx.bezierCurveTo(-30, fy + 27, -16, fy + 32, 0, fy + 26);
+  ctx.bezierCurveTo(16, fy + 32, 30, fy + 27, 44, fy + 32); ctx.bezierCurveTo(36, fy + 14, 14, fy + 10, 0, fy + 20); ctx.fill();
+  if (happy) { ctx.strokeStyle = "#111"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, fy + 32, 12, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  text("YUM", 0, top + 122, 22, "#fff", "center", 900, DARK_RED);
+
+  // rim + nuggets inside
+  ctx.beginPath(); ctx.ellipse(0, top, tw / 2 + 3, 13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, top + 1, tw / 2 - 6, 8, 0, 0, Math.PI * 2); ctx.fillStyle = "#3a1d12"; ctx.fill();
+  const shown = happy ? 5 : Math.min(o.fill, NEED);
+  for (let i = 0; i < shown; i++) drawNugget((i - (shown - 1) / 2) * (happy ? 22 : 32), top - 6 - (i % 2) * 6, i * 0.9 + 0.3, 1.25, i % 3);
+
+  // baton arm
+  const hx = 86, hy = armY + 24;
+  for (const pass of [0, 1]) {
+    ctx.lineWidth = pass ? 12 : 20; ctx.strokeStyle = pass ? "#2c2c38" : INK;
+    ctx.beginPath(); ctx.moveTo(54, armY); ctx.lineTo(hx, hy); ctx.stroke();
+  }
+  if (!happy) {
+    let a = 0.35;
+    if (pose === "aim") a = -0.1 + Math.sin(t * 9) * 0.22;
+    if (pose === "charge") a = -1.25;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+    rr(-8, -100, 16, 110, 7); ctx.fillStyle = "#141414"; ctx.fill();
+    ctx.fillStyle = "#4a4a4a"; ctx.fillRect(-8, -8, 16, 8);
+    ctx.fillStyle = "#141414"; ctx.fillRect(6, -40, 22, 9);
+    ctx.restore();
+  }
+  glove(hx, hy);
+
+  if (o.pips && !happy) {
+    for (let i = 0; i < NEED; i++) {
+      ctx.beginPath(); ctx.arc((i - (NEED - 1) / 2) * 30, top - 40, 11, 0, 7);
+      ctx.fillStyle = i < o.fill ? GOLD : "rgba(0,0,0,.45)"; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// threat bubble: fills while the cop gets ready to charge
+function drawThreat(e) {
+  if (e.state !== "aim") return;
+  const k = clamp(e.aimT / e.aimDur, 0, 1), r = copRect(e);
+  const x = e.x, y = r.y - 22, R = 22;
+  const hot = k > 0.65 && Math.floor(t * 10) % 2 === 0;
+  ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = hot ? RED : "#fff"; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, R + 6, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
+  ctx.lineWidth = 7; ctx.strokeStyle = k > 0.65 ? RED : GOLD; ctx.stroke();
+  text("!", x, y + 2, 30, hot ? "#fff" : RED);
+}
+
+function drawCivilian(c) {
+  const s = c.s;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(0, 4, 50, 10, 0, 0, 7); ctx.fill();
+  ctx.lineCap = "round"; ctx.lineWidth = 16; ctx.strokeStyle = "#2f4a7a";
+  for (const k of [-1, 1]) { const sw = Math.sin(c.phase) * k * 16; ctx.beginPath(); ctx.moveTo(k * 14, -120); ctx.lineTo(k * 14 + sw, -8); ctx.stroke(); }
+  rr(-42, -230, 84, 120, 26); ctx.fillStyle = "#4aa564"; ctx.fill();
+  ctx.fillStyle = "#f0c19a"; ctx.beginPath(); ctx.arc(0, -262, 34, 0, 7); ctx.fill();
+  ctx.fillStyle = "#3a2312"; ctx.beginPath(); ctx.arc(0, -272, 34, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(-11, -260, 4, 0, 7); ctx.arc(11, -260, 4, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#7a2b1b"; ctx.lineWidth = 4; ctx.beginPath();
+  if (c.hit > 0) ctx.arc(0, -238, 8, Math.PI, 0); else ctx.arc(0, -248, 10, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+  ctx.lineWidth = 12; ctx.strokeStyle = "#f0c19a"; ctx.beginPath(); ctx.moveTo(c.dir * 38, -200); ctx.lineTo(c.dir * 58, -150); ctx.stroke();
+  rr(c.dir * 58 - 26, -150, 52, 60, 6); ctx.fillStyle = RED; ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.fillRect(c.dir * 58 - 26, -132, 52, 14);
+  text("YUM", c.dir * 58, -104, 16, "#fff");
+  ctx.restore();
+  if (c.hit <= 0) { const r = civRect(c); text("♥", c.x, r.y - 22, 30, "#ff7aa0", "center", 900, "#fff"); }
+}
+
+function drawScene() {
+  STAGES[stageIdx].draw();
+  for (const it of drawList()) {
+    if (it.kind === "cover") drawCover(it.o);
+    else if (it.kind === "civ") drawCivilian(it.o);
+    else {
+      const e = it.o;
+      ctx.save();
+      if (it.attached) {        // hide the part still behind the cover
+        const r = coverRect(e.cover);
+        ctx.beginPath();
+        if (e.mode === "peek-left") ctx.rect(0, 0, r.x, H);
+        else if (e.mode === "peek-right") ctx.rect(r.x + r.w, 0, W, H);
+        else ctx.rect(0, 0, W, e.cover.foot);
+        ctx.clip();
+      }
+      const pose = e.state === "full" ? "happy" : e.state === "charge" ? "charge" : e.state === "aim" ? "aim" : "idle";
+      drawCop(e.x, e.y, e.s, { pose, fill: e.fill, phase: e.phase, wob: e.wob, pips: true,
+        walking: e.state === "walk" || e.state === "charge", rot: e.rot, noShadow: e.state === "full" && e.k > 0.35 });
+      ctx.restore();
+    }
+  }
+  for (const e of enemies) drawThreat(e);
+}
+
+/* =========================================================
+   DRAW — HUD & overlays
+   ========================================================= */
+function drawHUD() {
+  const st = STAGES[stageIdx];
+  const g = ctx.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, "rgba(0,0,0,.6)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 170);
+  drawGameLogo(112, 76, 0.5);
+  ptext("SCORE", 386, 34, 18, "#fff");
+  ptext(String(score).padStart(7, "0"), 386, 76, 30, "#fff");
+  ptext("STATION " + (stageIdx + 1) + "  " + stageFilled + "/" + st.target, 386, 120, 13, GOLD);
+  const tm = Math.ceil(timeLeft), warn = tm <= 10 && Math.floor(t * 4) % 2 === 0;
+  ptext("TIME", W - 84, 28, 18, "#fff");
+  rr(W - 150, 48, 132, 78, 8); ctx.fillStyle = "#111"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke();
+  rr(W - 143, 55, 118, 64, 5); ctx.lineWidth = 2; ctx.strokeStyle = "#555"; ctx.stroke();
+  ptext(String(tm).padStart(2, "0"), W - 82, 90, 40, warn ? RED : "#ffd400", "center", null);
+
+  drawHand();
+
+  // player card: portrait, nuggets, hearts
+  drawPortrait(18, H - 182, 140);
+  const a = RELOAD_ZONES[0], empty = ammo === 0;
+  rr(a.x, a.y, a.w, 70, 6); ctx.fillStyle = empty && Math.floor(t * 6) % 2 ? RED : "rgba(0,0,0,.82)"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.stroke();
+  if (empty || reloadT > 0) ptext(reloadT > 0 ? "..." : "RECHARGE", a.x + a.w / 2, a.y + 37, 18, "#fff");
+  else for (let i = 0; i < MAX_AMMO; i++) { ctx.globalAlpha = i < ammo ? 1 : 0.22; drawNugget(a.x + 30 + i * 48, a.y + 35, i, 1.3, i % 3); }
+  ctx.globalAlpha = 1;
+  rr(a.x, H - 100, 262, 62, 6); ctx.fillStyle = "rgba(0,0,0,.85)"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.stroke();
+  for (let i = 0; i < MAX_HEARTS; i++) pixelHeart(a.x + 16 + i * 62, H - 84, 4, i < hearts);
+  ptext("CREDITS 0", W - 18, H - 28, 18, "#fff", "right");
+}
+
+// first-person hand: fingerless glove holding a mini nugget bucket
+function drawHand() {
+  const k = recoil / 0.12, aim = clamp((pointer.x - 560) / 900, -0.3, 0.25);
+  ctx.save();
+  ctx.translate(605 + k * 8, 1200 + k * 28);
+  ctx.rotate(-0.26 + aim - k * 0.12);
+  rr(-30, 50, 190, 230, 50); ctx.fillStyle = "#1f2a55"; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = "#33458a"; ctx.fillRect(-8, 74, 26, 170);
+  bucketShape(0, -175, 132, 102, 165, 6, ammo > 0 && reloadT <= 0 ? 2 : 0);
+  ctx.beginPath(); ctx.ellipse(10, 42, 84, 62, 0, 0, 7); ctx.fillStyle = "#232323"; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+  for (let i = 0; i < 4; i++) {
+    rr(-62 + i * 34, -34, 32, 60, 14); ctx.fillStyle = "#2c2c2c"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    rr(-59 + i * 34, -42, 26, 18, 9); ctx.fillStyle = "#f0c19a"; ctx.fill(); ctx.lineWidth = 4; ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(-50, 46, 96, 6);
+  ctx.restore();
+}
+
+function drawPortrait(x, y, sz) {
+  const hurt = crackT > 0.4, shout = recoil > 0 || hurt;
+  rr(x, y, sz, sz, 8);
+  const g = ctx.createLinearGradient(0, y, 0, y + sz); g.addColorStop(0, "#3b78e7"); g.addColorStop(1, "#0d2a6b");
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.save(); rr(x + 3, y + 3, sz - 6, sz - 6, 6); ctx.clip();
+  ctx.translate(x + sz / 2 + (hurt ? rand(-3, 3) : 0), y + sz * 0.6); ctx.scale(sz / 140, sz / 140);
+  ctx.lineJoin = "round";
+  rr(-48, 30, 96, 70, 20); ctx.fillStyle = "#1f2a55"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  poly([[-16, 30], [0, 52], [16, 30]], "#fff", INK, 3);
+  poly([[-36, -44], [36, -44], [32, 8], [0, 36], [-32, 8]], "#f2c6a0", INK, 4);
+  poly([[-46, -24], [-52, -60], [-30, -58], [-36, -88], [-10, -68], [2, -96], [16, -66], [44, -84], [36, -54], [54, -48], [40, -22], [22, -44], [-2, -36], [-24, -46], [-38, -18]], "#6b3a1f", INK, 4);
+  ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-28, -26); ctx.lineTo(-8, -17); ctx.moveTo(28, -26); ctx.lineTo(8, -17); ctx.stroke();
+  for (const sd of [-1, 1]) {
+    if (hurt) { ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sd * 10, -12); ctx.lineTo(sd * 24, -6); ctx.stroke(); continue; }
+    poly([[sd * 8, -12], [sd * 26, -14], [sd * 22, -3], [sd * 9, -4]], "#fff", INK, 2.5);
+    ctx.fillStyle = "#3a2312"; ctx.beginPath(); ctx.arc(sd * 14, -8, 3.5, 0, 7); ctx.fill();
+  }
+  if (shout) { ctx.beginPath(); ctx.ellipse(0, 18, 11, 8, 0, 0, 7); ctx.fillStyle = "#7a1b1b"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(10, 16); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.restore();
+}
+
+// game logo: red brand name + chrome title with a reticle in the O
+function drawGameLogo(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.transform(1, 0, -0.2, 1, 0, 0);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  ctx.fillStyle = RED;
+  for (let i = 0; i < 3; i++) { ctx.fillRect(-196 + i * 12, -86 + i * 15, 84 - i * 12, 8); ctx.fillRect(104, -86 + i * 15, 76 - i * 16, 8); }
+  ctx.font = `900 78px "Arial Black", Arial, sans-serif`;
+  ctx.lineWidth = 20; ctx.strokeStyle = INK; ctx.strokeText("YUM", 0, -62);
+  ctx.lineWidth = 9; ctx.strokeStyle = "#fff"; ctx.strokeText("YUM", 0, -62);
+  ctx.fillStyle = RED; ctx.fillText("YUM", 0, -62);
+  for (const [word, yy, size] of [["BUCKET", 6, 60], ["COPS", 76, 80]]) {
+    ctx.font = `900 ${size}px "Arial Black", Arial, sans-serif`;
+    const ch = ctx.createLinearGradient(0, yy - size / 2, 0, yy + size / 2);
+    ch.addColorStop(0, "#ffffff"); ch.addColorStop(0.46, "#c8d2e8"); ch.addColorStop(0.5, "#56668a"); ch.addColorStop(0.62, "#9fb0cf"); ch.addColorStop(1, "#f2f6ff");
+    ctx.lineWidth = 15; ctx.strokeStyle = "#16224d"; ctx.strokeText(word, 0, yy);
+    ctx.fillStyle = ch; ctx.fillText(word, 0, yy);
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.strokeText(word, 0, yy);
+  }
+  const full = ctx.measureText("COPS").width, wc = ctx.measureText("C").width, wo = ctx.measureText("O").width;
+  drawReticle(-full / 2 + wc + wo / 2, 76, 0.5);
+  ctx.restore();
+}
+
+function drawHitFx(h) {
+  const k = 1 - h.life / 0.32, big = h.label !== "HIT!";
+  const R = (big ? 100 : 72) * (0.55 + easeOut(Math.min(1, k * 3)) * 0.6);
+  ctx.save(); ctx.globalAlpha = clamp(h.life / 0.12, 0, 1) * 0.95; ctx.translate(h.x, h.y);
+  const pts = [];
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + h.x * 0.01; const r = i % 2 ? R * 0.42 : R * (0.75 + ((i * 37) % 10) / 22); pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  poly(pts, "#ffd400"); poly(pts.map(([a, b]) => [a * 0.55, b * 0.55]), "#ff8a00");
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.16, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.transform(1, 0, -0.22, 1, 0, 0); ctx.rotate(-0.12);
+  text(h.label, R * 0.7, -R * 0.78, big ? 62 : 48, "#ffe600", "center", 900, INK);
+  ctx.restore();
+}
+
+function drawShotsFx() {
+  for (const sh of flying) {
+    const k = clamp(sh.k, 0, 1);
+    const x = lerp(sh.sx, sh.x, k), y = lerp(sh.sy, sh.y, k) - Math.sin(k * Math.PI) * 60;
+    drawNugget(x, y, sh.rot + k * 8, lerp(2.4, Math.max(0.5, sh.s * 1.2), k), sh.shape);
+  }
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life * 2, 0, 1);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  for (const h of hitFx) drawHitFx(h);
+  for (const m of tapMarks) {
+    ctx.globalAlpha = clamp(m.life / 0.15, 0, 1);
+    drawReticle(m.x, m.y, 0.9 + (0.35 - m.life) * 0.6);
+  }
+  ctx.globalAlpha = 1;
+  for (const f of floaters) { ctx.globalAlpha = clamp(f.life * 2, 0, 1); text(f.str, f.x, f.y, f.size, f.color, "center", 900, INK); }
+  ctx.globalAlpha = 1;
+}
+
+function drawCrosshair() {
+  if (!pointer.mouse || (state !== "play" && state !== "intro")) return;
+  drawReticle(pointer.x, pointer.y, 0.8);
+}
+
+function drawCracks() {
+  if (crackT <= 0) return;
+  ctx.save(); ctx.globalAlpha = clamp(crackT, 0, 1);
+  ctx.fillStyle = `rgba(228,0,43,${0.35 * clamp(crackT - 0.6, 0, 1)})`; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4;
+  const cx = W / 2 + 40, cy = 640;
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2 + 0.3; let x = cx, y = cy; ctx.beginPath(); ctx.moveTo(x, y);
+    for (let j = 1; j < 5; j++) { x += Math.cos(a + Math.sin(i * 7 + j) * 0.4) * 80; y += Math.sin(a + Math.cos(i * 3 + j) * 0.4) * 80; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHint() {
+  if (firstHit || state !== "play" || stageIdx !== 0) return;
+  const e = enemies.find(e => e.state === "aim");
+  if (!e) return;
+  const r = copRect(e), hx = r.x + r.w / 2, hy = r.y + r.h * 0.5, p = (t * 1.6) % 1;
+  ctx.beginPath(); ctx.arc(hx, hy, 20 + p * 40, 0, 7); ctx.lineWidth = 6; ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.stroke();
+  ctx.save(); ctx.translate(hx + 20, hy + 36 + Math.sin(t * 8) * 6); ctx.rotate(-0.3);
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  rr(-12, -40, 24, 60, 12); ctx.fill(); ctx.stroke(); rr(-26, 0, 60, 52, 18); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  rr(W / 2 - 300, 150, 600, 70, 35); ctx.fillStyle = "rgba(0,0,0,.7)"; ctx.fill();
+  text("TAPE SUR LE BUCKET : 2 NUGGETS = K.O.", W / 2, 186, 25, "#fff");
+}
+
+function drawIntroBanner() {
+  if (state !== "intro") return;
+  const k = stageT / 1.5, a = k < 0.15 ? k / 0.15 : k > 0.85 ? (1 - k) / 0.15 : 1;
+  ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
+  ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(0, 520, W, 220);
+  for (let i = 0; i < 18; i++) { ctx.fillStyle = i % 2 ? "#fff" : RED; ctx.fillRect(i * 40, 520, 40, 10); ctx.fillRect(i * 40, 730, 40, 10); }
+  ptext("STATION " + (stageIdx + 1), W / 2, 585, 30, GOLD);
+  text(STAGES[stageIdx].name, W / 2, 660, 76, "#fff", "center", 900, RED);
+  ctx.restore();
+}
+
+function button(label, x, y, w, h, fill, color, fn, pulse = false) {
+  const sc = pulse ? 1 + Math.sin(t * 6) * 0.04 : 1;
+  ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc, sc);
+  rr(-w / 2, -h / 2 + 8, w, h, h / 2); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fill();
+  rr(-w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ptext(label, 0, 5, Math.round(h * 0.28), color, "center", fill === RED ? INK : null);
+  ctx.restore();
+  buttons.push({ x, y, w, h, fn });
+}
+function drawLogo(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  rr(-120, -62, 240, 124, 22); ctx.fillStyle = RED; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = "#fff"; ctx.stroke();
+  text("YUM", 0, 4, 92, "#fff"); ctx.restore();
+}
+
+function drawTitle() {
+  stageIdx = 2; const st = STAGES[2]; for (const c of st.covers) c.s = scaleAt(st, c.foot);
+  glassCracks = [{ x: 64, y: 330, seed: 1.3 }];
+  st.draw(); for (const c of st.covers) drawCover(c);
+  drawCop(330, 800, 0.75, { pose: "idle", fill: 0, phase: 0 });
+  drawCop(565, 1030, 1.3, { pose: "aim", fill: 1, phase: 0 });
+  stageIdx = 0;
+  ctx.fillStyle = "rgba(10,4,24,.5)"; ctx.fillRect(0, 0, W, H);
+  drawGameLogo(W / 2, 250, 1.5);
+  rr(56, 470, W - 112, 270, 16); ctx.fillStyle = "rgba(0,0,0,.8)"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke();
+  text("Les buckets flics ont envahi le resto !", W / 2, 515, 26, "#fff", "center", 800);
+  text("Vise et tire des nuggets dans leur seau.", W / 2, 560, 25, "#fff", "center", 700);
+  text("2 nuggets = bucket rempli = K.O. !", W / 2, 608, 29, "#ffd400", "center", 900);
+  text("Touche ta main ou la barre de nuggets pour recharger.", W / 2, 655, 20, "#c9c9c9", "center", 700);
+  text("Épargne les clients ♥  ·  Attention au chrono", W / 2, 695, 20, "#c9c9c9", "center", 700);
+  if (Math.floor(t * 2.5) % 2 === 0) ptext("TOUCHE POUR JOUER", W / 2, 810, 24, "#ffd400");
+  button("JOUER", W / 2 - 170, 870, 340, 110, RED, "#fff", startGame, true);
+  ptext("RECORD " + String(best).padStart(7, "0"), W / 2, 1060, 18, "#fff");
+  ptext("CREDITS 0", W - 18, H - 28, 18, "#fff", "right");
+}
+
+function drawEnd() {
+  ctx.fillStyle = "rgba(10,4,24,.8)"; ctx.fillRect(0, 0, W, H);
+  drawGameLogo(W / 2, 200, 1.05);
+  const head = endWin ? "MISSION CLEAR!" : endReason === "time" ? "TIME UP!" : "GAME OVER";
+  ptext(head, W / 2, 370, 40, endWin ? "#ffd400" : "#fff", "center", endWin ? INK : RED);
+  rr(80, 420, W - 160, 330, 16); ctx.fillStyle = "rgba(0,0,0,.85)"; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ptext("BUCKETS REMPLIS", W / 2, 468, 18, GOLD, "center", null);
+  ptext(String(filledTotal), W / 2, 545, 72, "#fff", "center", RED);
+  const acc = shots ? Math.round(hits / shots * 100) : 0;
+  ptext("PRECISION " + acc + "%", W / 2, 625, 18, "#fff", "center", null);
+  ptext("SCORE " + String(score).padStart(7, "0"), W / 2, 667, 18, "#fff", "center", null);
+  const rec = score >= best && score > 0;
+  ptext(rec ? "NOUVEAU RECORD !" : "RECORD " + String(best).padStart(7, "0"), W / 2, 710, 16, rec ? "#ffd400" : "#aaa", "center", null);
+  text("Toi aussi, remplis ton bucket.", W / 2, 815, 32, "#fff", "center", 800, INK);
+  button("REJOUER", W / 2 - 220, 880, 440, 124, RED, "#fff", startGame, true);
+}
+
+function render() {
+  buttons = [];
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.fillStyle = "#140808"; ctx.fillRect(0, 0, W, H);
+  if (state === "title") { drawTitle(); drawCRT(); return; }
+
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  if (state === "travel") {        // on-rails move: dolly toward the vanishing point
+    const k = clamp(travelT / 1.3, 0, 1), z = 1 + k * k * 2.2, vy = STAGES[stageIdx].vpY;
+    ctx.translate(W / 2, vy); ctx.scale(z, z); ctx.translate(-W / 2, -vy);
+  }
+  drawScene();
+  ctx.restore();
+  if (state === "travel") { const k = clamp(travelT / 1.3, 0, 1); ctx.fillStyle = `rgba(255,255,255,${k * k})`; ctx.fillRect(0, 0, W, H); }
+
+  drawShotsFx();
+  drawCracks();
+  drawHUD();
+  drawHint();
+  drawIntroBanner();
+  drawCrosshair();
+  drawCRT();
+  if (state === "end") drawEnd();
+}
+
+/* ---------- Loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); render(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// test hook
+window.__game = {
+  get state() { return state; }, get stage() { return stageIdx; }, get enemies() { return enemies; },
+  get ammo() { return ammo; }, get hearts() { return hearts; }, get filled() { return filledTotal; },
+  copRect, fire: (x, y) => fire({ x, y }), reload, startGame,
+};
+})();
+</script>
+</body>
+</html>
